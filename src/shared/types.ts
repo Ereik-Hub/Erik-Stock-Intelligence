@@ -202,6 +202,53 @@ export interface HorizonResearchReport {
   disclaimer: string;
 }
 
+export interface HorizonScanRequest {
+  horizon: HorizonId;
+  query?: string;
+  exchange?: 'ALL' | 'NSE' | 'BSE';
+  sector?: string;
+  minScore?: number;
+  minRewardToRisk?: number;
+  approvedOnly?: boolean;
+  offset?: number;
+  limit?: number;
+}
+
+export interface HorizonScanSetupRow {
+  symbol: string;
+  ticker: string;
+  exchange: Exchange;
+  companyName: string;
+  sector: string;
+  horizon: HorizonId;
+  researchScore: number;
+  scoreBand: HorizonResearchReport['scoreBand'];
+  gateStatus: GateStatus;
+  entryPrice: number;
+  targetConservative: number;
+  targetBase: number;
+  targetStretch: number;
+  stopLoss: number;
+  stopLossPct: number;
+  invalidationLevel: number;
+  rewardToRisk: number;
+  entryCondition: string;
+  dataTimestamp: string;
+}
+
+export interface HorizonScanResponse {
+  horizon: HorizonId;
+  totalIndexed: number;
+  matchedUniverseCount: number;
+  scannedCount: number;
+  qualifiedCount: number;
+  offset: number;
+  nextOffset: number | null;
+  items: HorizonScanSetupRow[];
+  evaluatedAt: string;
+}
+
+
 export interface ScoringModelDefinition {
   id: string;
   horizon: HorizonId;

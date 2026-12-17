@@ -26,6 +26,7 @@ import {
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { AngelOneConnectionPanel } from './components/AngelOnePanels.tsx';
+import type { HorizonScannerFilters } from './components/HorizonScannerPanel.tsx';
 import { auth, logOut, signInWithGoogle } from './lib/firebase.ts';
 import {
   addPortfolioPosition,
@@ -41,6 +42,8 @@ import type {
   FundamentalMetrics,
   HorizonId,
   HorizonResearchReport,
+  HorizonScanResponse,
+  HorizonScanSetupRow,
   IndexSnapshot,
   MarketDepthSnapshot,
   QuoteSnapshot,
@@ -201,13 +204,26 @@ function AppShell() {
   const [overviewLoading, setOverviewLoading] = useState(false);
   const [overviewError, setOverviewError] = useState<string | null>(null);
 
-  // Horizon Engine Report
+  // Horizon Engine Report & Full-Universe Scanner
   const [horizonReport, setHorizonReport] = useState<HorizonResearchReport | null>(null);
   const [horizonLoading, setHorizonLoading] = useState(false);
   const [horizonError, setHorizonError] = useState<string | null>(null);
   const [simulateStale, setSimulateStale] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [publishedMsg, setPublishedMsg] = useState<string | null>(null);
+
+  const [horizonScans, setHorizonScans] = useState<Partial<Record<HorizonId, HorizonScanResponse>>>({});
+  const [scanFilters, setScanFilters] = useState<HorizonScannerFilters>({
+    query: '',
+    exchange: 'ALL',
+    sector: 'ALL',
+    minScore: '58',
+    minRewardToRisk: '1.5',
+    approvedOnly: true,
+  });
+  const [horizonScanning, setHorizonScanning] = useState(false);
+  const [scanningNextBatch, setScanningNextBatch] = useState(false);
+  const [horizonScanError, setHorizonScanError] = useState<string | null>(null);
 
   // Risk prefill
   const [riskPrefill, setRiskPrefill] = useState<{
@@ -399,6 +415,71 @@ function AppShell() {
     }
   };
 
+  const runHorizonScan = async (
+    horizon: HorizonId,
+    options: { appendNextBatch?: boolean; overrideFilters?: HorizonScannerFilters } = {},
+  ) => {
+    const activeFilters = options.overrideFilters ?? scanFilters;
+    const prev = horizonScans[horizon];
+    const append = Boolean(options.appendNextBatch && prev && prev.nextOffset !== null);
+    const offset = append && prev?.nextOffset != null ? prev.nextOffset : 0;
+
+    setHorizonScanning(true);
+    setScanningNextBatch(append);
+    setHorizonScanError(null);
+    try {
+      const res = await fetch('/api/horizons/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          horizon,
+          query: activeFilters.query,
+          exchange: activeFilters.exchange,
+          sector: activeFilters.sector,
+          minScore: activeFilters.minScore === '' ? 58 : Number(activeFilters.minScore),
+          minRewardToRisk:
+            activeFilters.minRewardToRisk === '' ? 1.5 : Number(activeFilters.minRewardToRisk),
+          approvedOnly: activeFilters.approvedOnly,
+          offset,
+          limit: 20,
+        }),
+      });
+      const json = (await res.json()) as HorizonScanResponse & { error?: string };
+      if (!res.ok) throw new Error(json.error || 'Horizon universe scan failed.');
+
+      setHorizonScans((curr) => {
+        const existing = curr[horizon];
+        if (!append || !existing) {
+          return { ...curr, [horizon]: json };
+        }
+        const bySym = new Map<string, HorizonScanSetupRow>();
+        for (const r of existing.items) bySym.set(r.symbol, r);
+        for (const r of json.items) bySym.set(r.symbol, r);
+        const merged = Array.from(bySym.values()).sort((a, b) => {
+          const aApp = a.gateStatus === 'APPROVED' ? 1 : 0;
+          const bApp = b.gateStatus === 'APPROVED' ? 1 : 0;
+          if (bApp !== aApp) return bApp - aApp;
+          if (b.researchScore !== a.researchScore) return b.researchScore - a.researchScore;
+          return b.rewardToRisk - a.rewardToRisk;
+        });
+        return {
+          ...curr,
+          [horizon]: {
+            ...json,
+            scannedCount: existing.scannedCount + json.scannedCount,
+            qualifiedCount: merged.length,
+            items: merged,
+          },
+        };
+      });
+    } catch (err) {
+      setHorizonScanError(err instanceof Error ? err.message : 'Unable to scan universe.');
+    } finally {
+      setHorizonScanning(false);
+      setScanningNextBatch(false);
+    }
+  };
+
   const loadTrackRecord = () => {
     listResearchReports()
       .then(setTrackReports)
@@ -467,9 +548,19 @@ function AppShell() {
 
   useEffect(() => {
     if (HORIZON_MODULES.includes(activeModule as HorizonId)) {
-      loadHorizonAnalysis(activeSymbol, activeModule as HorizonId, simulateStale);
+      const h = activeModule as HorizonId;
+      loadHorizonAnalysis(activeSymbol, h, simulateStale);
     }
   }, [activeModule, activeSymbol, simulateStale]);
+
+  useEffect(() => {
+    if (HORIZON_MODULES.includes(activeModule as HorizonId)) {
+      const h = activeModule as HorizonId;
+      if (!horizonScans[h]) {
+        runHorizonScan(h);
+      }
+    }
+  }, [activeModule]);
 
   const handleSignIn = async () => {
     setAuthError(null);
@@ -527,6 +618,23 @@ function AppShell() {
       horizon: horizonReport.horizon,
     });
     setPublishedMsg(`Logged 10 ${horizonReport.ticker} paper position to Portfolio.`);
+  };
+
+  const handleOpenPaperTradeRow = async (row: HorizonScanSetupRow) => {
+    if (!authUser) {
+      handleSignIn();
+      return;
+    }
+    await addPortfolioPosition(authUser.uid, {
+      symbol: row.symbol,
+      exchange: row.exchange,
+      quantity: 10,
+      avgEntryPrice: row.entryPrice,
+      stopLoss: row.stopLoss,
+      targetPrice: row.targetBase,
+      horizon: row.horizon,
+    });
+    setPublishedMsg(`Logged 10 ${row.ticker} paper position to Portfolio.`);
   };
 
   return (
@@ -844,6 +952,7 @@ function AppShell() {
             {HORIZON_MODULES.includes(activeModule as HorizonId) && (
               <HorizonEngineView
                 horizon={activeModule as HorizonId}
+                activeSymbol={activeSymbol}
                 report={horizonReport}
                 loading={horizonLoading}
                 error={horizonError}
@@ -864,6 +973,36 @@ function AppShell() {
                 onOpenPaperTrade={handleOpenPaperTradeFromReport}
                 publishing={publishing}
                 publishedMessage={publishedMsg}
+                scanResult={horizonScans[activeModule as HorizonId] ?? null}
+                scanning={horizonScanning}
+                scanningNextBatch={scanningNextBatch}
+                scanError={horizonScanError}
+                scanFilters={scanFilters}
+                onChangeScanFilters={setScanFilters}
+                onRunScan={(appendNextBatch) =>
+                  runHorizonScan(activeModule as HorizonId, { appendNextBatch })
+                }
+                onResetScanFiltersAndRun={() => {
+                  const relaxed: HorizonScannerFilters = {
+                    ...scanFilters,
+                    minScore: '0',
+                    minRewardToRisk: '0',
+                    approvedOnly: false,
+                  };
+                  setScanFilters(relaxed);
+                  runHorizonScan(activeModule as HorizonId, { overrideFilters: relaxed });
+                }}
+                onSelectSymbol={handleSelectSymbolFromChild}
+                onSendRowToRiskSizer={(row) => {
+                  handleSelectSymbolFromChild(row.symbol);
+                  setRiskPrefill({
+                    entry: row.entryPrice,
+                    stop: row.stopLoss,
+                    target: row.targetBase,
+                  });
+                  setActiveModule('risk_sizing');
+                }}
+                onOpenPaperTradeRow={handleOpenPaperTradeRow}
               />
             )}
 

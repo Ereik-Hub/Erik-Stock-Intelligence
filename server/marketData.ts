@@ -400,7 +400,10 @@ export async function fetchLiveQuoteSnapshot(rawSymbol: string): Promise<{
   };
 }
 
-export async function fetchFullStockBundle(rawSymbol: string): Promise<{
+export async function fetchFullStockBundle(
+  rawSymbol: string,
+  options: { includeBrokerDepth?: boolean } = {},
+): Promise<{
   quote: QuoteSnapshot;
   candles: Candle[];
   intradayCandles: Candle[];
@@ -408,6 +411,7 @@ export async function fetchFullStockBundle(rawSymbol: string): Promise<{
   fundamentals: FundamentalMetrics;
   marketDepth: MarketDepthSnapshot | null;
 }> {
+  const { includeBrokerDepth = true } = options;
   const symbol = await resolveSymbolInput(rawSymbol, rawSymbol.endsWith('.BO') ? 'BSE' : 'NSE');
   const { quote: yahooQuote, candles: yahooCandles } = await fetchChartCandles(symbol, '1y', '1d');
 
@@ -441,14 +445,16 @@ export async function fetchFullStockBundle(rawSymbol: string): Promise<{
   }
 
   let marketDepth: MarketDepthSnapshot | null = null;
-  const catalogMatch = await getCatalogItem(symbol);
-  const angelLive = await fetchAngelLiveQuote(symbol, catalogMatch?.scripCode);
-  if (angelLive) {
-    const merged = mergeAngelQuoteIntoBundle(quote, candles, intradayCandles, angelLive);
-    quote = merged.quote;
-    candles = merged.candles;
-    intradayCandles = merged.intradayCandles;
-    marketDepth = merged.marketDepth;
+  if (includeBrokerDepth) {
+    const catalogMatch = await getCatalogItem(symbol);
+    const angelLive = await fetchAngelLiveQuote(symbol, catalogMatch?.scripCode);
+    if (angelLive) {
+      const merged = mergeAngelQuoteIntoBundle(quote, candles, intradayCandles, angelLive);
+      quote = merged.quote;
+      candles = merged.candles;
+      intradayCandles = merged.intradayCandles;
+      marketDepth = merged.marketDepth;
+    }
   }
 
   const technicals = buildTechnicalSummary(candles, intradayCandles);

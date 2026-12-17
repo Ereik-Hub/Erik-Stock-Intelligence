@@ -26,16 +26,24 @@ import {
 } from './server/marketData.ts';
 import {
   ensureUniverseLoaded,
+  getHorizonScanCandidates,
   getScreenerCandidates,
   resolveSymbolInput,
   searchAllIndianEquities,
 } from './server/universeRegistry.ts';
 import { runWalkForwardBacktest } from './src/quant/backtester.ts';
 import { calculateRiskAndPositionSize } from './src/quant/risk.ts';
-import { DEFAULT_SCORING_MODELS, scoreStockHorizon } from './src/quant/scoring.ts';
+import {
+  DEFAULT_SCORING_MODELS,
+  buildHorizonScanRow,
+  filterHorizonScanRows,
+  scoreStockHorizon,
+} from './src/quant/scoring.ts';
 import type {
   BacktestRequest,
   HorizonId,
+  HorizonScanResponse,
+  HorizonScanSetupRow,
   RiskCalculationInput,
   ScreenerResultRow,
 } from './src/shared/types.ts';
@@ -63,6 +71,7 @@ app.get('/api/docs', (_req, res) => {
       { method: 'GET', path: '/api/stocks/:symbol/live', auth: 'Public', description: 'Real-time 3s equity LTP, OHLCV tick, and 5-level Angel One SmartAPI market depth' },
       { method: 'GET', path: '/api/stocks/:symbol/bundle', auth: 'Public', description: 'Live quote, adjusted OHLCV, technicals, and fundamentals' },
       { method: 'POST', path: '/api/analysis/horizon', auth: 'Public', description: 'Versioned horizon scoring & compliance gate evaluation' },
+      { method: 'POST', path: '/api/horizons/scan', auth: 'Public', description: 'Full-universe NSE/BSE Horizon Engine scanner with entry, exit, stop-loss & R:R filtering' },
       { method: 'POST', path: '/api/screener/run', auth: 'Public', description: 'Multi-factor real-time NSE/BSE equity screener' },
       { method: 'POST', path: '/api/backtest/run', auth: 'Public', description: 'Walk-forward backtester with Indian statutory costs & slippage' },
       { method: 'POST', path: '/api/risk/calculate', auth: 'Public', description: 'ATR stop, Half-Kelly cap, and portfolio heat sizing' },
@@ -221,6 +230,100 @@ app.post('/api/analysis/horizon', async (req, res) => {
     console.error('Horizon analysis error:', err);
     res.status(502).json({
       error: err instanceof Error ? err.message : 'Horizon analysis failed.',
+    });
+  }
+});
+
+// --- Full-Universe Horizon Trade Setup Scanner ---
+app.post('/api/horizons/scan', async (req, res) => {
+  try {
+    const horizon = String(req.body?.horizon ?? 'swing') as HorizonId;
+    const validHorizons: HorizonId[] = [
+      'intraday',
+      'btst',
+      'swing',
+      'short_term',
+      'long_term',
+      'multibagger',
+    ];
+    if (!validHorizons.includes(horizon)) {
+      res.status(400).json({ error: 'Unsupported investment horizon.' });
+      return;
+    }
+
+    const query = String(req.body?.query ?? '').trim();
+    const exchange = String(req.body?.exchange ?? 'ALL').toUpperCase();
+    const sector = String(req.body?.sector ?? 'ALL').trim();
+    const minScore =
+      req.body?.minScore !== undefined && req.body?.minScore !== '' ? Number(req.body.minScore) : 58;
+    const minRewardToRisk =
+      req.body?.minRewardToRisk !== undefined && req.body?.minRewardToRisk !== ''
+        ? Number(req.body.minRewardToRisk)
+        : 1.5;
+    const approvedOnly = req.body?.approvedOnly !== false;
+    const offset = Math.max(0, Number(req.body?.offset ?? 0));
+    const limit = Math.min(25, Math.max(5, Number(req.body?.limit ?? 20)));
+
+    const { candidates, matchedUniverseCount, totalIndexed, nextOffset } =
+      await getHorizonScanCandidates({
+        exchange,
+        sector,
+        query,
+        offset,
+        limit,
+      });
+
+    // Evaluate with bounded concurrency (6 at a time) for reliable real-time performance
+    const evaluatedRows: HorizonScanSetupRow[] = [];
+    const concurrency = 6;
+    for (let i = 0; i < candidates.length; i += concurrency) {
+      const chunk = candidates.slice(i, i + concurrency);
+      const settled = await Promise.allSettled(
+        chunk.map(async (item) => {
+          const bundle = await fetchFullStockBundle(item.symbol, { includeBrokerDepth: false });
+          const candlesForHorizon =
+            horizon === 'intraday' && bundle.intradayCandles.length >= 20
+              ? bundle.intradayCandles
+              : bundle.candles;
+
+          const report = scoreStockHorizon({
+            horizon,
+            quote: bundle.quote,
+            candles: candlesForHorizon,
+            technicals: bundle.technicals,
+            fundamentals: bundle.fundamentals,
+          });
+          return buildHorizonScanRow(report, bundle.quote.sector || item.sector);
+        }),
+      );
+      for (const r of settled) {
+        if (r.status === 'fulfilled') evaluatedRows.push(r.value);
+      }
+    }
+
+    const qualifiedItems = filterHorizonScanRows(evaluatedRows, {
+      minScore,
+      minRewardToRisk,
+      approvedOnly,
+    });
+
+    const response: HorizonScanResponse = {
+      horizon,
+      totalIndexed,
+      matchedUniverseCount,
+      scannedCount: evaluatedRows.length,
+      qualifiedCount: qualifiedItems.length,
+      offset,
+      nextOffset,
+      items: qualifiedItems,
+      evaluatedAt: new Date().toISOString(),
+    };
+
+    res.json(response);
+  } catch (err) {
+    console.error('Horizon scan error:', err);
+    res.status(502).json({
+      error: err instanceof Error ? err.message : 'Horizon universe scan failed.',
     });
   }
 });

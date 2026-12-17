@@ -381,6 +381,77 @@ export async function getScreenerCandidates(params: {
   };
 }
 
+export async function getHorizonScanCandidates(params: {
+  exchange?: string;
+  sector?: string;
+  query?: string;
+  offset?: number;
+  limit?: number;
+}): Promise<{
+  candidates: StockUniverseItem[];
+  matchedUniverseCount: number;
+  totalIndexed: number;
+  offset: number;
+  nextOffset: number | null;
+}> {
+  await ensureUniverseLoaded();
+  const ex: 'ALL' | 'NSE' | 'BSE' =
+    params.exchange === 'NSE' || params.exchange === 'BSE' ? params.exchange : 'ALL';
+  const sector = (params.sector ?? 'ALL').trim();
+  const query = (params.query ?? '').trim();
+  const offset = Math.max(0, Math.floor(params.offset ?? 0));
+  const limit = Math.min(25, Math.max(5, Math.floor(params.limit ?? 20)));
+
+  let pool = catalogItems;
+  if (ex !== 'ALL') {
+    pool = pool.filter((s) => s.exchange === ex);
+  }
+  if (sector !== 'ALL') {
+    const secUpper = sector.toUpperCase();
+    pool = pool.filter(
+      (s) => s.sector.toUpperCase().includes(secUpper) || s.industry.toUpperCase().includes(secUpper),
+    );
+  }
+
+  let ranked: StockUniverseItem[];
+  if (query.length > 0) {
+    ranked = rankUniverseSearch(pool, query, ex, pool.length);
+    if (ranked.length < limit && offset === 0) {
+      const yahooMatches = await fetchYahooIndiaSearch(query);
+      const seen = new Set(ranked.map((r) => r.symbol));
+      for (const y of yahooMatches) {
+        if (ex !== 'ALL' && y.exchange !== ex) continue;
+        if (!seen.has(y.symbol)) {
+          ranked.push(y);
+          seen.add(y.symbol);
+        }
+      }
+    }
+  } else {
+    // Prioritize liquid curated market leaders first, then sweep all remaining NSE/BSE listed equities
+    const curatedSymbols = new Set(NSE_BSE_UNIVERSE.map((c) => c.symbol));
+    const leaders: StockUniverseItem[] = [];
+    const rest: StockUniverseItem[] = [];
+    for (const item of pool) {
+      if (curatedSymbols.has(item.symbol)) leaders.push(item);
+      else rest.push(item);
+    }
+    ranked = [...leaders, ...rest];
+  }
+
+  const matchedUniverseCount = ranked.length;
+  const candidates = ranked.slice(offset, offset + limit);
+  const nextOffset = offset + candidates.length < matchedUniverseCount ? offset + candidates.length : null;
+
+  return {
+    candidates,
+    matchedUniverseCount,
+    totalIndexed: catalogItems.length,
+    offset,
+    nextOffset,
+  };
+}
+
 export function getUniverseStats(): { totalIndexed: number; nseCount: number; bseCount: number } {
   let nseCount = 0;
   let bseCount = 0;
@@ -390,3 +461,4 @@ export function getUniverseStats(): { totalIndexed: number; nseCount: number; bs
   }
   return { totalIndexed: catalogItems.length, nseCount, bseCount };
 }
+

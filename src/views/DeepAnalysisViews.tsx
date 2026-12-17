@@ -2,6 +2,7 @@ import { ExternalLink, Filter, Send, Sparkles } from 'lucide-react';
 import React, { useState } from 'react';
 import { CandlestickTechnicalChart, OscillatorSubchart } from '../components/Charts.tsx';
 import { MarketDepthPanel } from '../components/AngelOnePanels.tsx';
+import { HorizonScannerPanel, type HorizonScannerFilters } from '../components/HorizonScannerPanel.tsx';
 import { ResearchReportPanel } from '../components/ResearchReportPanel.tsx';
 import { authFetch } from '../lib/firebase.ts';
 import type {
@@ -10,6 +11,8 @@ import type {
   FundamentalMetrics,
   HorizonId,
   HorizonResearchReport,
+  HorizonScanResponse,
+  HorizonScanSetupRow,
   MarketDepthSnapshot,
   QuoteSnapshot,
   ScreenerResultRow,
@@ -45,6 +48,7 @@ const HORIZON_META: Record<HorizonId, { title: string; subtitle: string }> = {
 
 export const HorizonEngineView: React.FC<{
   horizon: HorizonId;
+  activeSymbol: string;
   report: HorizonResearchReport | null;
   loading: boolean;
   error: string | null;
@@ -56,8 +60,20 @@ export const HorizonEngineView: React.FC<{
   onOpenPaperTrade: () => void;
   publishing: boolean;
   publishedMessage: string | null;
+  scanResult: HorizonScanResponse | null;
+  scanning: boolean;
+  scanningNextBatch: boolean;
+  scanError: string | null;
+  scanFilters: HorizonScannerFilters;
+  onChangeScanFilters: (next: HorizonScannerFilters) => void;
+  onRunScan: (appendNextBatch?: boolean) => void;
+  onResetScanFiltersAndRun: () => void;
+  onSelectSymbol: (symbol: string) => void;
+  onSendRowToRiskSizer: (row: HorizonScanSetupRow) => void;
+  onOpenPaperTradeRow: (row: HorizonScanSetupRow) => void;
 }> = ({
   horizon,
+  activeSymbol,
   report,
   loading,
   error,
@@ -69,6 +85,17 @@ export const HorizonEngineView: React.FC<{
   onOpenPaperTrade,
   publishing,
   publishedMessage,
+  scanResult,
+  scanning,
+  scanningNextBatch,
+  scanError,
+  scanFilters,
+  onChangeScanFilters,
+  onRunScan,
+  onResetScanFiltersAndRun,
+  onSelectSymbol,
+  onSendRowToRiskSizer,
+  onOpenPaperTradeRow,
 }) => {
   const meta = HORIZON_META[horizon];
   return (
@@ -94,10 +121,33 @@ export const HorizonEngineView: React.FC<{
             disabled={loading}
             className="px-3.5 py-2 text-xs font-medium bg-blue-700 text-white rounded-md hover:bg-blue-800 disabled:opacity-50 whitespace-nowrap"
           >
-            {loading ? 'Evaluating...' : 'Evaluate Horizon'}
+            {loading ? 'Evaluating...' : 'Evaluate Selected Stock'}
           </button>
         </div>
       </div>
+
+      {publishedMessage && (
+        <div className="p-3 border border-emerald-200 dark:border-emerald-900 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/20 text-xs text-emerald-700 dark:text-emerald-400">
+          {publishedMessage}
+        </div>
+      )}
+
+      {/* Full-Universe Filtered Trade Setup Table */}
+      <HorizonScannerPanel
+        horizon={horizon}
+        activeSymbol={activeSymbol}
+        scanResult={scanResult}
+        scanning={scanning}
+        scanningNextBatch={scanningNextBatch}
+        error={scanError}
+        filters={scanFilters}
+        onChangeFilters={onChangeScanFilters}
+        onRunScan={onRunScan}
+        onResetFiltersAndScan={onResetScanFiltersAndRun}
+        onSelectSymbol={onSelectSymbol}
+        onSendRowToRiskSizer={onSendRowToRiskSizer}
+        onOpenPaperTradeRow={onOpenPaperTradeRow}
+      />
 
       {error && (
         <div className="p-4 border border-red-200 dark:border-red-900 rounded-lg bg-red-50/70 dark:bg-red-950/20 text-sm text-red-700 dark:text-red-400">
@@ -110,14 +160,22 @@ export const HorizonEngineView: React.FC<{
       )}
 
       {report && (
-        <ResearchReportPanel
-          report={report}
-          onPublishToTracker={onPublishToTracker}
-          onSendToRiskSizer={onSendToRiskSizer}
-          onOpenPaperTrade={onOpenPaperTrade}
-          publishing={publishing}
-          publishedMessage={publishedMessage}
-        />
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span className="font-semibold text-slate-800 dark:text-slate-200">
+              Detailed Research Report — {report.ticker} ({report.exchange}) · {report.companyName}
+            </span>
+            <span className="font-mono-tabular">Click any row above to inspect its full thesis</span>
+          </div>
+          <ResearchReportPanel
+            report={report}
+            onPublishToTracker={onPublishToTracker}
+            onSendToRiskSizer={onSendToRiskSizer}
+            onOpenPaperTrade={onOpenPaperTrade}
+            publishing={publishing}
+            publishedMessage={publishedMessage}
+          />
+        </div>
       )}
     </div>
   );

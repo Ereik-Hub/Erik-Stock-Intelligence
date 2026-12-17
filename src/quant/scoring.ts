@@ -4,6 +4,7 @@ import type {
   FundamentalMetrics,
   HorizonId,
   HorizonResearchReport,
+  HorizonScanSetupRow,
   QuoteSnapshot,
   ScoringModelDefinition,
   TechnicalSummary,
@@ -558,3 +559,72 @@ export function scoreStockHorizon(params: {
       'Composite Research Score (0–100) is an uncalibrated deterministic factor summary, not a calibrated probability of profit. Past performance and backtests do not guarantee future returns.',
   };
 }
+
+export function buildHorizonScanRow(
+  report: HorizonResearchReport,
+  sector: string,
+): HorizonScanSetupRow {
+  const stopLossPct =
+    report.entryPrice > 0
+      ? round2(((report.entryPrice - report.stopLoss) / report.entryPrice) * 100)
+      : 0;
+  return {
+    symbol: report.symbol,
+    ticker: report.ticker,
+    exchange: report.exchange,
+    companyName: report.companyName,
+    sector,
+    horizon: report.horizon,
+    researchScore: report.researchScore,
+    scoreBand: report.scoreBand,
+    gateStatus: report.gateStatus,
+    entryPrice: report.entryPrice,
+    targetConservative: report.targetScenarios.conservative,
+    targetBase: report.targetScenarios.base,
+    targetStretch: report.targetScenarios.stretch,
+    stopLoss: report.stopLoss,
+    stopLossPct,
+    invalidationLevel: report.invalidationLevel,
+    rewardToRisk: report.rewardToRisk,
+    entryCondition: report.entryCondition,
+    dataTimestamp: report.dataTimestamp,
+  };
+}
+
+export function filterHorizonScanRows(
+  rows: HorizonScanSetupRow[],
+  options: {
+    minScore?: number;
+    minRewardToRisk?: number;
+    approvedOnly?: boolean;
+  } = {},
+): HorizonScanSetupRow[] {
+  const minScore = Number.isFinite(options.minScore) ? Number(options.minScore) : 58;
+  const minRR = Number.isFinite(options.minRewardToRisk) ? Number(options.minRewardToRisk) : 1.5;
+  const approvedOnly = options.approvedOnly ?? true;
+
+  const filtered = rows.filter((row) => {
+    const validTradeLevels =
+      row.entryPrice > 0 &&
+      row.stopLoss > 0 &&
+      row.stopLoss < row.entryPrice &&
+      row.targetBase > row.entryPrice &&
+      row.targetConservative > row.entryPrice &&
+      row.targetStretch >= row.targetBase;
+
+    if (!validTradeLevels) return false;
+    if (approvedOnly && row.gateStatus !== 'APPROVED') return false;
+    if (row.researchScore < minScore) return false;
+    if (row.rewardToRisk < minRR) return false;
+    return true;
+  });
+
+  return filtered.sort((a, b) => {
+    const aApp = a.gateStatus === 'APPROVED' ? 1 : 0;
+    const bApp = b.gateStatus === 'APPROVED' ? 1 : 0;
+    if (bApp !== aApp) return bApp - aApp;
+    if (b.researchScore !== a.researchScore) return b.researchScore - a.researchScore;
+    return b.rewardToRisk - a.rewardToRisk;
+  });
+}
+

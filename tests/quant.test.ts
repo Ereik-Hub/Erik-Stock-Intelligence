@@ -11,7 +11,7 @@ import {
   computeSMA,
 } from '../src/quant/indicators.ts';
 import { calculateRiskAndPositionSize } from '../src/quant/risk.ts';
-import { scoreStockHorizon } from '../src/quant/scoring.ts';
+import { buildHorizonScanRow, filterHorizonScanRows, scoreStockHorizon } from '../src/quant/scoring.ts';
 import {
   extractAngelErrorMessage,
   generateTotpFromBase32,
@@ -22,6 +22,7 @@ import {
   parseAngelScripMaster,
 } from '../server/angelOne.ts';
 import {
+  getHorizonScanCandidates,
   parseBseEquityList,
   parseNseEquityCsv,
   rankUniverseSearch,
@@ -338,4 +339,88 @@ test('NSE/BSE master list parsers, search ranking, and symbol normalization cove
   const byTicker = rankUniverseSearch(combined, 'ZOMATO', 'ALL', 10);
   assert.equal(byTicker[0]?.symbol, 'ZOMATO.NS');
 });
+
+test('Horizon setup scanner builder and filters validate entry/target/stop-loss bounds and rank cleanly', () => {
+  const now = Date.UTC(2026, 11, 16, 6, 0, 0);
+  const candles = makeSyntheticCandles(150, 1400, now);
+  const quote = makeQuote(candles[candles.length - 1]);
+  const technicals = buildTechnicalSummary(candles);
+  const fundamentals = evaluateFundamentals({
+    symbol: quote.symbol,
+    sector: quote.sector,
+    price: quote.price,
+    marketCapCr: 500000,
+    trailingPE: 20,
+    forwardPE: 18,
+    priceToBook: 2.8,
+    pegRatio: 1.0,
+    evToEbitda: 12,
+    roePct: 21,
+    rocePct: 23,
+    operatingMarginPct: 22,
+    netMarginPct: 14,
+    revenueGrowthYoYPct: 16,
+    earningsGrowthYoYPct: 20,
+    debtToEquity: 0.2,
+    currentRatio: 1.8,
+    interestCoverage: 9,
+    freeCashFlowCr: 25000,
+    dividendYieldPct: 1.2,
+    eps: 75,
+    bookValuePerShare: 500,
+    dataTimestamp: quote.dataTimestamp,
+    sourceName: 'Unit Filings',
+  });
+
+  const rep = scoreStockHorizon({ horizon: 'swing', quote, candles, technicals, fundamentals, nowMs: now });
+  const goodRow = buildHorizonScanRow(rep, 'Energy');
+  goodRow.researchScore = 72;
+  goodRow.rewardToRisk = 2.1;
+
+  const lowScoreRow = { ...goodRow, symbol: 'LOW.NS', ticker: 'LOW', researchScore: 49 };
+  const lowRrRow = { ...goodRow, symbol: 'LOWRR.NS', ticker: 'LOWRR', rewardToRisk: 1.2 };
+  const blockedRow = { ...goodRow, symbol: 'BLK.NS', ticker: 'BLK', gateStatus: 'REJECTED_RISK' as const };
+  const invalidStopRow = { ...goodRow, symbol: 'BADSL.NS', ticker: 'BADSL', stopLoss: goodRow.entryPrice + 5 };
+  const invalidTargetRow = { ...goodRow, symbol: 'BADTP.NS', ticker: 'BADTP', targetBase: goodRow.entryPrice - 2 };
+  const higherScoreRow = { ...goodRow, symbol: 'TOP.NS', ticker: 'TOP', researchScore: 84, rewardToRisk: 2.4 };
+
+  const strictFiltered = filterHorizonScanRows([
+    lowScoreRow,
+    lowRrRow,
+    blockedRow,
+    invalidStopRow,
+    invalidTargetRow,
+    goodRow,
+    higherScoreRow,
+  ]);
+  assert.deepEqual(strictFiltered.map((r) => r.ticker), ['TOP', 'RELIANCE']);
+
+  const relaxedFiltered = filterHorizonScanRows(
+    [lowScoreRow, blockedRow, invalidStopRow, invalidTargetRow, goodRow],
+    { minScore: 0, minRewardToRisk: 0, approvedOnly: false },
+  );
+  // Invalid entry/stop/target rows must always be excluded even when thresholds are relaxed
+  assert.deepEqual(relaxedFiltered.map((r) => r.ticker), ['RELIANCE', 'LOW', 'BLK']);
+});
+
+test('Full-universe Horizon candidate selector prioritizes leaders, filters exchange/sector, and paginates', async () => {
+  const page1 = await getHorizonScanCandidates({ exchange: 'NSE', sector: 'Banking', offset: 0, limit: 5 });
+  assert.ok(page1.totalIndexed > 0);
+  assert.equal(page1.offset, 0);
+  assert.ok(page1.candidates.length > 0 && page1.candidates.length <= 5);
+  assert.ok(page1.candidates.every((c) => c.exchange === 'NSE'));
+  assert.ok(page1.candidates.every((c) => c.sector.toUpperCase().includes('BANK') || c.industry.toUpperCase().includes('BANK')));
+
+  if (page1.nextOffset !== null) {
+    const page2 = await getHorizonScanCandidates({
+      exchange: 'NSE',
+      sector: 'Banking',
+      offset: page1.nextOffset,
+      limit: 5,
+    });
+    const page1Syms = new Set(page1.candidates.map((c) => c.symbol));
+    assert.ok(page2.candidates.every((c) => !page1Syms.has(c.symbol)));
+  }
+});
+
 
