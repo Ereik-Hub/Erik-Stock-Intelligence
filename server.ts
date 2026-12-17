@@ -1,0 +1,479 @@
+import 'dotenv/config';
+import express from 'express';
+import http from 'http';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { createServer as createViteServer } from 'vite';
+import { requireAdmin, requireAuth, type AuthRequest } from './server/authMiddleware.ts';
+import {
+  GeminiServiceError,
+  fetchFiiDiiActivity,
+  fetchVerifiedNews,
+  generateGroundedResearchAssistant,
+} from './server/geminiService.ts';
+import {
+  AngelServiceError,
+  disconnectAngelSession,
+  getAngelStatus,
+  loginAngelWithTotp,
+  refreshAngelScripMaster,
+} from './server/angelOne.ts';
+import {
+  fetchChartCandles,
+  fetchFullStockBundle,
+  fetchLiveQuoteSnapshot,
+  fetchMarketOverview,
+} from './server/marketData.ts';
+import {
+  ensureUniverseLoaded,
+  getScreenerCandidates,
+  resolveSymbolInput,
+  searchAllIndianEquities,
+} from './server/universeRegistry.ts';
+import { runWalkForwardBacktest } from './src/quant/backtester.ts';
+import { calculateRiskAndPositionSize } from './src/quant/risk.ts';
+import { DEFAULT_SCORING_MODELS, scoreStockHorizon } from './src/quant/scoring.ts';
+import type {
+  BacktestRequest,
+  HorizonId,
+  RiskCalculationInput,
+  ScreenerResultRow,
+} from './src/shared/types.ts';
+import { isValidSymbolFormat } from './src/shared/universe.ts';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
+app.use(express.json({ limit: '1mb' }));
+
+// --- Public Health & API Docs ---
+app.get('/api/health', (_req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
+app.get('/api/docs', (_req, res) => {
+  res.json({
+    platform: 'ERIK Stock Intelligence API',
+    version: '1.0.0',
+    authScheme: 'Firebase ID Token (Authorization: Bearer <token>)',
+    endpoints: [
+      { method: 'GET', path: '/api/market/overview', auth: 'Public', description: 'Live NSE/BSE indices, sectoral rotation metrics, and indexed equity counts' },
+      { method: 'GET', path: '/api/stocks/search?q=&exchange=', auth: 'Public', description: 'Search all NSE & BSE listed equities by ticker, BSE code, company name, or ISIN' },
+      { method: 'GET', path: '/api/stocks/:symbol/live', auth: 'Public', description: 'Real-time 3s equity LTP, OHLCV tick, and 5-level Angel One SmartAPI market depth' },
+      { method: 'GET', path: '/api/stocks/:symbol/bundle', auth: 'Public', description: 'Live quote, adjusted OHLCV, technicals, and fundamentals' },
+      { method: 'POST', path: '/api/analysis/horizon', auth: 'Public', description: 'Versioned horizon scoring & compliance gate evaluation' },
+      { method: 'POST', path: '/api/screener/run', auth: 'Public', description: 'Multi-factor real-time NSE/BSE equity screener' },
+      { method: 'POST', path: '/api/backtest/run', auth: 'Public', description: 'Walk-forward backtester with Indian statutory costs & slippage' },
+      { method: 'POST', path: '/api/risk/calculate', auth: 'Public', description: 'ATR stop, Half-Kelly cap, and portfolio heat sizing' },
+      { method: 'GET', path: '/api/news?q=', auth: 'Public', description: 'Gemini Search-grounded verified financial news with URL citations' },
+      { method: 'GET', path: '/api/fii-dii', auth: 'Public', description: 'Grounded FII/DII institutional flow summary' },
+      { method: 'GET', path: '/api/angel/status', auth: 'Public', description: 'Safe Angel One SmartAPI readiness and hybrid session status' },
+      { method: 'POST', path: '/api/angel/login', auth: 'Admin Bearer Token', description: 'TOTP + server-secret PIN login to Angel One SmartAPI' },
+      { method: 'POST', path: '/api/angel/logout', auth: 'Admin Bearer Token', description: 'Disconnect active Angel One SmartAPI session' },
+      { method: 'POST', path: '/api/angel/scrip-refresh', auth: 'Admin Bearer Token', description: 'Reload NSE/BSE equity instrument map from Angel One Scrip Master' },
+      { method: 'POST', path: '/api/ai/research', auth: 'Bearer Token', description: 'Authenticated AI stock research assistant constrained by deterministic metrics' },
+    ],
+  });
+});
+
+// --- Angel One SmartAPI Live Feed Status & Admin Session Controls ---
+app.get('/api/angel/status', (_req, res) => {
+  res.json(getAngelStatus());
+});
+
+app.post('/api/angel/login', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const totp = typeof req.body?.totp === 'string' ? req.body.totp.trim() : undefined;
+    const status = await loginAngelWithTotp(totp);
+    res.json(status);
+  } catch (err) {
+    const status = err instanceof AngelServiceError ? err.status : 502;
+    const message = err instanceof Error ? err.message : 'Angel One SmartAPI login failed.';
+    console.error(`Angel One login notice (${status}):`, message);
+    res.status(status).json({ error: message });
+  }
+});
+
+app.post('/api/angel/logout', requireAuth, requireAdmin, async (_req, res) => {
+  const status = await disconnectAngelSession();
+  res.json(status);
+});
+
+app.post('/api/angel/scrip-refresh', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    const count = await refreshAngelScripMaster();
+    res.json({ scripMasterCount: count, status: getAngelStatus() });
+  } catch (err) {
+    const status = err instanceof AngelServiceError ? err.status : 502;
+    const message = err instanceof Error ? err.message : 'Unable to refresh Angel One Scrip Master.';
+    res.status(status).json({ error: message });
+  }
+});
+
+// --- Market Overview & Universal NSE/BSE Search ---
+app.get('/api/market/overview', async (_req, res) => {
+  try {
+    await ensureUniverseLoaded();
+    const data = await fetchMarketOverview();
+    res.json(data);
+  } catch (err) {
+    console.error('Market overview error:', err);
+    res.status(502).json({
+      error: err instanceof Error ? err.message : 'Unable to reach NSE/BSE market data feed.',
+    });
+  }
+});
+
+app.get('/api/stocks/search', async (req, res) => {
+  try {
+    const q = String(req.query.q ?? '').trim();
+    const exRaw = String(req.query.exchange ?? 'ALL').trim().toUpperCase();
+    const exchange: 'ALL' | 'NSE' | 'BSE' = exRaw === 'NSE' || exRaw === 'BSE' ? exRaw : 'ALL';
+    const result = await searchAllIndianEquities(q, exchange, 30);
+    res.json(result);
+  } catch (err) {
+    res.status(502).json({ error: err instanceof Error ? err.message : 'Stock search failed.' });
+  }
+});
+
+// --- Fast Real-Time Equity & Order Depth Tick ---
+app.get('/api/stocks/:symbol/live', async (req, res) => {
+  try {
+    const symbol = await resolveSymbolInput(req.params.symbol);
+    if (!isValidSymbolFormat(symbol)) {
+      res.status(400).json({ error: 'Invalid NSE/BSE symbol format.' });
+      return;
+    }
+    const live = await fetchLiveQuoteSnapshot(symbol);
+    res.json(live);
+  } catch (err) {
+    res.status(502).json({
+      error: err instanceof Error ? err.message : 'Failed to fetch live equity tick.',
+    });
+  }
+});
+
+// --- Full Stock Data Bundle ---
+app.get('/api/stocks/:symbol/bundle', async (req, res) => {
+  try {
+    const symbol = await resolveSymbolInput(req.params.symbol);
+    if (!isValidSymbolFormat(symbol)) {
+      res.status(400).json({ error: 'Invalid NSE/BSE symbol format.' });
+      return;
+    }
+    const bundle = await fetchFullStockBundle(symbol);
+    res.json(bundle);
+  } catch (err) {
+    console.error('Stock bundle fetch error:', err);
+    res.status(502).json({
+      error: err instanceof Error ? err.message : 'Failed to fetch live equity data.',
+    });
+  }
+});
+
+// --- Deterministic Multi-Horizon Scoring & Gate ---
+app.post('/api/analysis/horizon', async (req, res) => {
+  try {
+    const rawSymbol = String(req.body?.symbol ?? 'RELIANCE.NS');
+    const horizon = String(req.body?.horizon ?? 'swing') as HorizonId;
+    const simulateStaleReject = Boolean(req.body?.simulateStaleReject);
+    const modelOverride = req.body?.modelOverride;
+
+    const validHorizons: HorizonId[] = [
+      'intraday',
+      'btst',
+      'swing',
+      'short_term',
+      'long_term',
+      'multibagger',
+    ];
+    if (!validHorizons.includes(horizon)) {
+      res.status(400).json({ error: 'Unsupported investment horizon.' });
+      return;
+    }
+
+    const symbol = await resolveSymbolInput(rawSymbol);
+    const bundle = await fetchFullStockBundle(symbol);
+    const candlesForHorizon =
+      horizon === 'intraday' && bundle.intradayCandles.length >= 20
+        ? bundle.intradayCandles
+        : bundle.candles;
+
+    const report = scoreStockHorizon({
+      horizon,
+      quote: bundle.quote,
+      candles: candlesForHorizon,
+      technicals: bundle.technicals,
+      fundamentals: bundle.fundamentals,
+      modelOverride,
+      gateOverride: { simulateStaleReject },
+    });
+
+    res.json({
+      report,
+      quote: bundle.quote,
+      technicals: bundle.technicals,
+      fundamentals: bundle.fundamentals,
+      marketDepth: bundle.marketDepth,
+    });
+  } catch (err) {
+    console.error('Horizon analysis error:', err);
+    res.status(502).json({
+      error: err instanceof Error ? err.message : 'Horizon analysis failed.',
+    });
+  }
+});
+
+// --- Multi-Factor Real-Time Stock Screener ---
+app.post('/api/screener/run', async (req, res) => {
+  try {
+    const sectorFilter = String(req.body?.sector ?? 'ALL');
+    const exchangeFilter = String(req.body?.exchange ?? 'ALL');
+    const queryFilter = String(req.body?.query ?? '');
+    const minRsi = req.body?.minRsi !== undefined && req.body?.minRsi !== '' ? Number(req.body.minRsi) : null;
+    const maxRsi = req.body?.maxRsi !== undefined && req.body?.maxRsi !== '' ? Number(req.body.maxRsi) : null;
+    const maxPe = req.body?.maxPe !== undefined && req.body?.maxPe !== '' ? Number(req.body.maxPe) : null;
+    const minRoe = req.body?.minRoe !== undefined && req.body?.minRoe !== '' ? Number(req.body.minRoe) : null;
+    const maxDe = req.body?.maxDebtToEquity !== undefined && req.body?.maxDebtToEquity !== '' ? Number(req.body.maxDebtToEquity) : null;
+    const minSwingScore = Number(req.body?.minSwingScore ?? 0);
+    const minLongTermScore = Number(req.body?.minLongTermScore ?? 0);
+
+    const { candidates, totalIndexed } = await getScreenerCandidates({
+      exchange: exchangeFilter,
+      sector: sectorFilter,
+      query: queryFilter,
+      limitCount: 20,
+    });
+
+    const settled = await Promise.allSettled(
+      candidates.map(async (c) => {
+        const bundle = await fetchFullStockBundle(c.symbol);
+        const swing = scoreStockHorizon({
+          horizon: 'swing',
+          quote: bundle.quote,
+          candles: bundle.candles,
+          technicals: bundle.technicals,
+          fundamentals: bundle.fundamentals,
+        });
+        const lt = scoreStockHorizon({
+          horizon: 'long_term',
+          quote: bundle.quote,
+          candles: bundle.candles,
+          technicals: bundle.technicals,
+          fundamentals: bundle.fundamentals,
+        });
+
+        const row: ScreenerResultRow = {
+          symbol: bundle.quote.symbol,
+          ticker: bundle.quote.ticker,
+          exchange: bundle.quote.exchange,
+          companyName: bundle.quote.companyName,
+          sector: bundle.quote.sector,
+          price: bundle.quote.price,
+          changePct: bundle.quote.changePct,
+          rsi14: bundle.technicals.rsi14,
+          pe: bundle.fundamentals.trailingPE,
+          roePct: bundle.fundamentals.roePct,
+          debtToEquity: bundle.fundamentals.debtToEquity,
+          swingScore: swing.researchScore,
+          longTermScore: lt.researchScore,
+          gateStatus: swing.gateStatus,
+          dataTimestamp: bundle.quote.dataTimestamp,
+        };
+        return row;
+      }),
+    );
+
+    const allRows = settled
+      .filter((r): r is PromiseFulfilledResult<ScreenerResultRow> => r.status === 'fulfilled')
+      .map((r) => r.value);
+
+    const filtered = allRows.filter((row) => {
+      if (minRsi !== null && (row.rsi14 === null || row.rsi14 < minRsi)) return false;
+      if (maxRsi !== null && (row.rsi14 === null || row.rsi14 > maxRsi)) return false;
+      if (maxPe !== null && (row.pe === null || row.pe > maxPe)) return false;
+      if (minRoe !== null && (row.roePct === null || row.roePct < minRoe)) return false;
+      if (maxDe !== null && (row.debtToEquity === null || row.debtToEquity > maxDe)) return false;
+      if (row.swingScore < minSwingScore) return false;
+      if (row.longTermScore < minLongTermScore) return false;
+      return true;
+    });
+
+    res.json({
+      totalIndexed,
+      scannedCount: allRows.length,
+      matchedCount: filtered.length,
+      items: filtered,
+      models: DEFAULT_SCORING_MODELS,
+      evaluatedAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    console.error('Screener error:', err);
+    res.status(502).json({
+      error: err instanceof Error ? err.message : 'Stock screener failed.',
+    });
+  }
+});
+
+// --- Walk-Forward Strategy Backtester ---
+app.post('/api/backtest/run', async (req, res) => {
+  try {
+    const body = req.body as Partial<BacktestRequest>;
+    const symbol = await resolveSymbolInput(String(body.symbol ?? 'RELIANCE.NS'));
+    if (!isValidSymbolFormat(symbol)) {
+      res.status(400).json({ error: 'Invalid NSE/BSE symbol.' });
+      return;
+    }
+
+    const range = body.range ?? '2y';
+    const { candles } = await fetchChartCandles(symbol, range, '1d');
+
+    const result = runWalkForwardBacktest(candles, {
+      symbol,
+      strategy: body.strategy ?? 'EMA_CROSSOVER',
+      initialCapital: Math.max(10_000, Number(body.initialCapital ?? 500_000)),
+      inSamplePct: Math.min(85, Math.max(50, Number(body.inSamplePct ?? 70))),
+      mode: body.mode === 'INTRADAY' ? 'INTRADAY' : 'DELIVERY',
+      slippageBps: Math.min(100, Math.max(0, Number(body.slippageBps ?? 10))),
+      stopLossPct: Math.min(30, Math.max(1, Number(body.stopLossPct ?? 5))),
+      takeProfitPct: Math.min(100, Math.max(2, Number(body.takeProfitPct ?? 12))),
+      range,
+    });
+
+    res.json(result);
+  } catch (err) {
+    console.error('Backtest error:', err);
+    res.status(400).json({
+      error: err instanceof Error ? err.message : 'Backtest execution failed.',
+    });
+  }
+});
+
+// --- Risk & Position Sizing ---
+app.post('/api/risk/calculate', (req, res) => {
+  try {
+    const input = req.body as RiskCalculationInput;
+    const result = calculateRiskAndPositionSize({
+      accountCapitalInr: Number(input.accountCapitalInr ?? 500000),
+      riskPerTradePct: Number(input.riskPerTradePct ?? 1),
+      entryPrice: Number(input.entryPrice ?? 0),
+      stopLossPrice: Number(input.stopLossPrice ?? 0),
+      targetPrice: Number(input.targetPrice ?? 0),
+      atr14: input.atr14 !== null && input.atr14 !== undefined ? Number(input.atr14) : null,
+      existingPortfolioRiskInr: Number(input.existingPortfolioRiskInr ?? 0),
+      maxPortfolioHeatPct: Number(input.maxPortfolioHeatPct ?? 6),
+      winRateAssumptionPct:
+        input.winRateAssumptionPct !== undefined ? Number(input.winRateAssumptionPct) : undefined,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid risk inputs.' });
+  }
+});
+
+// --- Grounded News & FII/DII ---
+app.get('/api/news', async (req, res) => {
+  try {
+    const topic = String(req.query.q ?? 'NSE BSE Indian stock market RBI SEBI').trim().slice(0, 140);
+    const data = await fetchVerifiedNews(topic);
+    res.json(data);
+  } catch (err) {
+    const status = err instanceof GeminiServiceError ? err.status : 502;
+    const message = err instanceof Error ? err.message : 'Failed to fetch verified news.';
+    console.error(`Grounded news notice (${status}):`, message);
+    res.status(status).json({ error: message });
+  }
+});
+
+app.get('/api/fii-dii', async (_req, res) => {
+  try {
+    const data = await fetchFiiDiiActivity();
+    res.json(data);
+  } catch (err) {
+    const status = err instanceof GeminiServiceError ? err.status : 502;
+    const message = err instanceof Error ? err.message : 'Failed to fetch institutional flow disclosures.';
+    console.error(`FII/DII notice (${status}):`, message);
+    res.status(status).json({ error: message });
+  }
+});
+
+// --- Authenticated AI Stock Research Assistant ---
+app.post('/api/ai/research', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const symbol = await resolveSymbolInput(String(req.body?.symbol ?? 'RELIANCE.NS'));
+    const horizon = String(req.body?.horizon ?? 'swing') as HorizonId;
+    const question = String(req.body?.question ?? 'Provide a full balanced research synthesis.').slice(0, 800);
+
+    if (!isValidSymbolFormat(symbol)) {
+      res.status(400).json({ error: 'Invalid NSE/BSE symbol.' });
+      return;
+    }
+
+    const bundle = await fetchFullStockBundle(symbol);
+    const candlesForHorizon =
+      horizon === 'intraday' && bundle.intradayCandles.length >= 20
+        ? bundle.intradayCandles
+        : bundle.candles;
+
+    const horizonReport = scoreStockHorizon({
+      horizon,
+      quote: bundle.quote,
+      candles: candlesForHorizon,
+      technicals: bundle.technicals,
+      fundamentals: bundle.fundamentals,
+    });
+
+    const aiSynthesis = await generateGroundedResearchAssistant({
+      question,
+      quote: bundle.quote,
+      technicals: bundle.technicals,
+      fundamentals: bundle.fundamentals,
+      horizonReport,
+    });
+
+    res.json({
+      uid: req.user?.uid,
+      horizonReport,
+      aiSynthesis,
+    });
+  } catch (err) {
+    const status = err instanceof GeminiServiceError ? err.status : 502;
+    const message = err instanceof Error ? err.message : 'AI research synthesis failed.';
+    console.error(`AI research notice (${status}):`, message);
+    res.status(status).json({ error: message });
+  }
+});
+
+// --- Vite / Static SPA Mount ---
+async function startServer() {
+  const isProd = process.env.NODE_ENV === 'production';
+  const httpServer = http.createServer(app);
+
+  if (!isProd) {
+    const vite = await createViteServer({
+      server: {
+        middlewareMode: true,
+        hmr: false,
+        watch: null,
+        ws: { server: httpServer },
+      },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.resolve(__dirname, 'dist');
+    app.use(express.static(distPath));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
+  }
+
+  const port = 3000;
+  httpServer.listen(port, '0.0.0.0', () => {
+    console.log(`ERIK Stock Intelligence server listening on http://0.0.0.0:${port}`);
+    ensureUniverseLoaded().catch(() => {});
+  });
+}
+
+startServer();

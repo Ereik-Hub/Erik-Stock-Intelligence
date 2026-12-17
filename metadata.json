@@ -1,0 +1,6 @@
+{
+  "name": "ERIK Stock Intelligence",
+  "description": "AI-powered Indian stock market research platform for NSE and BSE equities combining deterministic quantitative scoring, walk-forward backtesting, risk sizing, and verified Gemini Search grounding.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,333 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Security Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isBootstrapAdmin() {
+      return isVerified() && request.auth.token.email == 'jollycharacter4@gmail.com';
+    }
+    function isAdmin() {
+      return isBootstrapAdmin() || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // --- Validation Helpers (Blueprint Synchronicity) ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.role in ['viewer', 'analyst', 'admin']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminGrant(data) {
+      return data.keys().hasAll(['uid', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'grantedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidScoringModel(data) {
+      return data.keys().hasAll(['horizon', 'version', 'maxStalenessSec', 'minCandles', 'isCalibrated', 'weights', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['horizon', 'version', 'maxStalenessSec', 'minCandles', 'isCalibrated', 'weights', 'updatedBy', 'updatedAt'])
+        && data.horizon in ['intraday', 'btst', 'swing', 'short_term', 'long_term', 'multibagger']
+        && data.version is string && data.version.size() >= 1 && data.version.size() <= 32
+        && data.maxStalenessSec is number && data.maxStalenessSec >= 60 && data.maxStalenessSec <= 604800
+        && data.minCandles is number && data.minCandles >= 5 && data.minCandles <= 1000
+        && data.isCalibrated is bool
+        && data.weights is map && data.weights.keys().size() <= 10
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResearchReport(data) {
+      return data.keys().hasAll([
+          'ownerId', 'symbol', 'exchange', 'horizon', 'modelVersion', 'researchScore',
+          'isCalibratedProbability', 'gateStatus', 'entryCondition', 'entryPrice',
+          'targetPrice', 'stopLoss', 'invalidationLevel', 'holdingPeriod', 'rewardToRisk',
+          'supportingEvidence', 'contradictoryEvidence', 'citations', 'dataTimestamp',
+          'outcomeStatus', 'outcomeReturnPct', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'symbol', 'exchange', 'horizon', 'modelVersion', 'researchScore',
+          'isCalibratedProbability', 'gateStatus', 'entryCondition', 'entryPrice',
+          'targetPrice', 'stopLoss', 'invalidationLevel', 'holdingPeriod', 'rewardToRisk',
+          'supportingEvidence', 'contradictoryEvidence', 'citations', 'dataTimestamp',
+          'outcomeStatus', 'outcomeReturnPct', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.symbol is string && data.symbol.size() >= 2 && data.symbol.size() <= 24 && data.symbol.matches('^[A-Z0-9.\\-]+$')
+        && data.exchange in ['NSE', 'BSE']
+        && data.horizon in ['intraday', 'btst', 'swing', 'short_term', 'long_term', 'multibagger']
+        && data.modelVersion is string && data.modelVersion.size() >= 1 && data.modelVersion.size() <= 32
+        && data.researchScore is number && data.researchScore >= 0 && data.researchScore <= 100
+        && data.isCalibratedProbability is bool
+        && data.gateStatus in ['APPROVED', 'REJECTED_STALE', 'REJECTED_RISK']
+        && data.entryCondition is string && data.entryCondition.size() >= 1 && data.entryCondition.size() <= 1000
+        && data.entryPrice is number && data.entryPrice >= 0
+        && data.targetPrice is number && data.targetPrice >= 0
+        && data.stopLoss is number && data.stopLoss >= 0
+        && data.invalidationLevel is number && data.invalidationLevel >= 0
+        && data.holdingPeriod is string && data.holdingPeriod.size() >= 1 && data.holdingPeriod.size() <= 120
+        && data.rewardToRisk is number && data.rewardToRisk >= 0
+        && data.supportingEvidence is list && data.supportingEvidence.size() <= 15
+        && (data.supportingEvidence.size() == 0 || data.supportingEvidence[0] is string)
+        && data.contradictoryEvidence is list && data.contradictoryEvidence.size() <= 15
+        && (data.contradictoryEvidence.size() == 0 || data.contradictoryEvidence[0] is string)
+        && data.citations is list && data.citations.size() <= 20
+        && (data.citations.size() == 0 || data.citations[0] is map)
+        && data.dataTimestamp is string && data.dataTimestamp.size() >= 1 && data.dataTimestamp.size() <= 64
+        && data.outcomeStatus in ['OPEN', 'TARGET_HIT', 'STOPPED_OUT', 'EXPIRED']
+        && data.outcomeReturnPct is number
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBacktestRun(data) {
+      return data.keys().hasAll(['ownerId', 'symbol', 'strategyName', 'inSampleCagr', 'outOfSampleCagr', 'sharpeRatio', 'maxDrawdownPct', 'winRatePct', 'totalTrades', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'symbol', 'strategyName', 'inSampleCagr', 'outOfSampleCagr', 'sharpeRatio', 'maxDrawdownPct', 'winRatePct', 'totalTrades', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.symbol is string && data.symbol.size() >= 2 && data.symbol.size() <= 24
+        && data.strategyName is string && data.strategyName.size() >= 1 && data.strategyName.size() <= 64
+        && data.inSampleCagr is number
+        && data.outOfSampleCagr is number
+        && data.sharpeRatio is number
+        && data.maxDrawdownPct is number
+        && data.winRatePct is number
+        && data.totalTrades is number && data.totalTrades >= 0
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWatchlist(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'symbols', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'symbols', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 64
+        && data.symbols is list && data.symbols.size() <= 50
+        && (data.symbols.size() == 0 || data.symbols[0] is string)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPortfolioPosition(data) {
+      return data.keys().hasAll(['ownerId', 'symbol', 'exchange', 'quantity', 'avgEntryPrice', 'stopLoss', 'targetPrice', 'horizon', 'status', 'realizedPnl', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'symbol', 'exchange', 'quantity', 'avgEntryPrice', 'stopLoss', 'targetPrice', 'horizon', 'status', 'realizedPnl', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.symbol is string && data.symbol.size() >= 2 && data.symbol.size() <= 24
+        && data.exchange in ['NSE', 'BSE']
+        && data.quantity is number && data.quantity > 0
+        && data.avgEntryPrice is number && data.avgEntryPrice > 0
+        && data.stopLoss is number && data.stopLoss >= 0
+        && data.targetPrice is number && data.targetPrice >= 0
+        && data.horizon in ['intraday', 'btst', 'swing', 'short_term', 'long_term', 'multibagger']
+        && data.status in ['OPEN', 'CLOSED']
+        && data.realizedPnl is number
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPriceAlert(data) {
+      return data.keys().hasAll(['ownerId', 'symbol', 'conditionType', 'thresholdValue', 'isActive', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'symbol', 'conditionType', 'thresholdValue', 'isActive', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.symbol is string && data.symbol.size() >= 2 && data.symbol.size() <= 24
+        && data.conditionType in ['PRICE_ABOVE', 'PRICE_BELOW', 'RSI_OVERSOLD', 'RSI_OVERBOUGHT']
+        && data.thresholdValue is number
+        && data.isActive is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['actorUid', 'action', 'resourceType', 'resourceId', 'summary', 'createdAt'])
+        && data.keys().hasOnly(['actorUid', 'action', 'resourceType', 'resourceId', 'summary', 'createdAt'])
+        && isValidId(data.actorUid)
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 80
+        && data.resourceType is string && data.resourceType.size() >= 1 && data.resourceType.size() <= 64
+        && data.resourceId is string && data.resourceId.size() >= 1 && data.resourceId.size() <= 128
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 400
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Startup connection validation document (read-only ping)
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // User Profiles (PII strictly isolated to owner or admin)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() && isValidId(userId) && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().role == 'analyst' || (incoming().role == 'admin' && isBootstrapAdmin()));
+      allow update: if isVerified() && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (request.auth.uid == userId
+              && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+              && incoming().role == existing().role)
+        );
+      allow delete: if false;
+    }
+
+    // Admin Role Directory
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() && isValidId(userId)
+        && isValidAdminGrant(incoming())
+        && incoming().createdAt == request.time
+        && (isAdmin() || (isBootstrapAdmin() && userId == request.auth.uid && incoming().uid == request.auth.uid));
+      allow delete: if isAdmin() && isValidId(userId) && userId != request.auth.uid;
+      allow update: if false;
+    }
+
+    // Versioned Scoring Models (Transparent read, Admin write)
+    match /scoringModels/{modelId} {
+      allow get: if isValidId(modelId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(modelId)
+        && isValidScoringModel(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(modelId)
+        && isValidScoringModel(incoming())
+        && incoming().horizon == existing().horizon
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Historical Research Reports & Track Record (Zero survivorship pruning: no non-admin delete)
+    match /researchReports/{reportId} {
+      allow get: if isValidId(reportId);
+      allow list: if true;
+      allow create: if isVerified() && isValidId(reportId)
+        && isValidResearchReport(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().outcomeStatus == 'OPEN'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(reportId)
+        && isValidResearchReport(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (existing().ownerId == request.auth.uid
+              && existing().outcomeStatus == 'OPEN'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['outcomeStatus', 'outcomeReturnPct', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(reportId);
+    }
+
+    // User-scoped Backtest Runs
+    match /backtestRuns/{runId} {
+      allow get: if isSignedIn() && isValidId(runId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(runId)
+        && isValidBacktestRun(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(runId) && existing().ownerId == request.auth.uid;
+    }
+
+    // User-scoped Watchlists
+    match /watchlists/{watchlistId} {
+      allow get: if isSignedIn() && isValidId(watchlistId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(watchlistId)
+        && isValidWatchlist(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(watchlistId)
+        && isValidWatchlist(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'symbols', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(watchlistId) && existing().ownerId == request.auth.uid;
+    }
+
+    // User-scoped Paper Portfolio Positions
+    match /portfolioPositions/{positionId} {
+      allow get: if isSignedIn() && isValidId(positionId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(positionId)
+        && isValidPortfolioPosition(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(positionId)
+        && isValidPortfolioPosition(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status == 'OPEN'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['stopLoss', 'targetPrice', 'status', 'realizedPnl', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(positionId) && existing().ownerId == request.auth.uid;
+    }
+
+    // User-scoped Smart Alerts
+    match /alerts/{alertId} {
+      allow get: if isSignedIn() && isValidId(alertId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerified() && isValidId(alertId)
+        && isValidPriceAlert(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isVerified() && isValidId(alertId)
+        && isValidPriceAlert(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isActive', 'thresholdValue']);
+      allow delete: if isSignedIn() && isValidId(alertId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Append-only Audit Logs
+    match /auditLogs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isVerified() && isValidId(logId)
+        && isValidAuditLog(incoming())
+        && incoming().actorUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

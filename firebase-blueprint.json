@@ -1,0 +1,199 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered ERIK Stock Intelligence user profile with RBAC role.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["viewer", "analyst", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "AdminGrant": {
+      "title": "AdminGrant",
+      "description": "Authoritative admin role grant keyed by Firebase UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "grantedBy", "createdAt"]
+    },
+    "ScoringModelConfig": {
+      "title": "ScoringModelConfig",
+      "description": "Version-controlled scoring model weights and compliance thresholds per horizon.",
+      "type": "object",
+      "properties": {
+        "horizon": { "type": "string", "enum": ["intraday", "btst", "swing", "short_term", "long_term", "multibagger"] },
+        "version": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "maxStalenessSec": { "type": "number" },
+        "minCandles": { "type": "number" },
+        "isCalibrated": { "type": "boolean" },
+        "weights": { "type": "object" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["horizon", "version", "maxStalenessSec", "minCandles", "isCalibrated", "weights", "updatedBy", "updatedAt"]
+    },
+    "ResearchReport": {
+      "title": "ResearchReport",
+      "description": "Structured equity research thesis with evidence, risk levels, citations, and historical outcome.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "symbol": { "type": "string", "minLength": 2, "maxLength": 24, "pattern": "^[A-Z0-9.\\-]+$" },
+        "exchange": { "type": "string", "enum": ["NSE", "BSE"] },
+        "horizon": { "type": "string", "enum": ["intraday", "btst", "swing", "short_term", "long_term", "multibagger"] },
+        "modelVersion": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "researchScore": { "type": "number" },
+        "isCalibratedProbability": { "type": "boolean" },
+        "gateStatus": { "type": "string", "enum": ["APPROVED", "REJECTED_STALE", "REJECTED_RISK"] },
+        "entryCondition": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "entryPrice": { "type": "number" },
+        "targetPrice": { "type": "number" },
+        "stopLoss": { "type": "number" },
+        "invalidationLevel": { "type": "number" },
+        "holdingPeriod": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "rewardToRisk": { "type": "number" },
+        "supportingEvidence": { "type": "array" },
+        "contradictoryEvidence": { "type": "array" },
+        "citations": { "type": "array" },
+        "dataTimestamp": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "outcomeStatus": { "type": "string", "enum": ["OPEN", "TARGET_HIT", "STOPPED_OUT", "EXPIRED"] },
+        "outcomeReturnPct": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "symbol", "exchange", "horizon", "modelVersion", "researchScore",
+        "isCalibratedProbability", "gateStatus", "entryCondition", "entryPrice",
+        "targetPrice", "stopLoss", "invalidationLevel", "holdingPeriod", "rewardToRisk",
+        "supportingEvidence", "contradictoryEvidence", "citations", "dataTimestamp",
+        "outcomeStatus", "outcomeReturnPct", "createdAt", "updatedAt"
+      ]
+    },
+    "BacktestRun": {
+      "title": "BacktestRun",
+      "description": "Persisted walk-forward backtest execution summary.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "symbol": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "strategyName": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "inSampleCagr": { "type": "number" },
+        "outOfSampleCagr": { "type": "number" },
+        "sharpeRatio": { "type": "number" },
+        "maxDrawdownPct": { "type": "number" },
+        "winRatePct": { "type": "number" },
+        "totalTrades": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "symbol", "strategyName", "inSampleCagr", "outOfSampleCagr", "sharpeRatio", "maxDrawdownPct", "winRatePct", "totalTrades", "createdAt"]
+    },
+    "Watchlist": {
+      "title": "Watchlist",
+      "description": "User watchlist of NSE/BSE equity symbols.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "symbols": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "symbols", "createdAt", "updatedAt"]
+    },
+    "PortfolioPosition": {
+      "title": "PortfolioPosition",
+      "description": "Paper trading portfolio position with stop-loss and target tracking.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "symbol": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "exchange": { "type": "string", "enum": ["NSE", "BSE"] },
+        "quantity": { "type": "number" },
+        "avgEntryPrice": { "type": "number" },
+        "stopLoss": { "type": "number" },
+        "targetPrice": { "type": "number" },
+        "horizon": { "type": "string", "enum": ["intraday", "btst", "swing", "short_term", "long_term", "multibagger"] },
+        "status": { "type": "string", "enum": ["OPEN", "CLOSED"] },
+        "realizedPnl": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "symbol", "exchange", "quantity", "avgEntryPrice", "stopLoss", "targetPrice", "horizon", "status", "realizedPnl", "createdAt", "updatedAt"]
+    },
+    "PriceAlert": {
+      "title": "PriceAlert",
+      "description": "User-configured smart price or technical threshold alert.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "symbol": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "conditionType": { "type": "string", "enum": ["PRICE_ABOVE", "PRICE_BELOW", "RSI_OVERSOLD", "RSI_OVERBOUGHT"] },
+        "thresholdValue": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "symbol", "conditionType", "thresholdValue", "isActive", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable append-only audit trail for governance and research actions.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "resourceType": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "resourceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "action", "resourceType", "resourceId", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/backend/entities/UserProfile" },
+      "description": "User profile and RBAC role document (PII isolated to owner or admin)."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/backend/entities/AdminGrant" },
+      "description": "Authoritative admin directory."
+    },
+    "/scoringModels/{modelId}": {
+      "schema": { "$ref": "#/backend/entities/ScoringModelConfig" },
+      "description": "Version-controlled scoring model definitions per horizon."
+    },
+    "/researchReports/{reportId}": {
+      "schema": { "$ref": "#/backend/entities/ResearchReport" },
+      "description": "Historical research reports and outcome tracking ledger."
+    },
+    "/backtestRuns/{runId}": {
+      "schema": { "$ref": "#/backend/entities/BacktestRun" },
+      "description": "User-scoped walk-forward backtest runs."
+    },
+    "/watchlists/{watchlistId}": {
+      "schema": { "$ref": "#/backend/entities/Watchlist" },
+      "description": "User-scoped stock watchlists."
+    },
+    "/portfolioPositions/{positionId}": {
+      "schema": { "$ref": "#/backend/entities/PortfolioPosition" },
+      "description": "User-scoped paper trading positions."
+    },
+    "/alerts/{alertId}": {
+      "schema": { "$ref": "#/backend/entities/PriceAlert" },
+      "description": "User-scoped smart market alerts."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/backend/entities/AuditLog" },
+      "description": "Append-only governance and research audit trail."
+    }
+  }
+}
