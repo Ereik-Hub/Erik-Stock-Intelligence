@@ -1,7 +1,13 @@
-import { ExternalLink, RefreshCw, Search } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import { ArrowDown, ArrowUp, ArrowUpDown, ExternalLink, RefreshCw, Search } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { SectorRotationChart } from '../components/Charts.tsx';
 import { MarketDepthPanel } from '../components/AngelOnePanels.tsx';
+import {
+  sortAndFilterSectorRows,
+  type QuadrantFilter,
+  type SectorSortKey,
+  type SortDirection,
+} from '../quant/sectorMatrix.ts';
 import type {
   CitationItem,
   FiiDiiSummary,
@@ -259,12 +265,46 @@ export const SectorRotationView: React.FC<{
   loading: boolean;
   onRefresh: () => void;
 }> = ({ sectors, loading, onRefresh }) => {
+  const [sortKey, setSortKey] = useState<SectorSortKey>('relativeStrengthVsNifty');
+  const [sortDir, setSortDir] = useState<SortDirection>('desc');
+  const [quadrantFilter, setQuadrantFilter] = useState<QuadrantFilter>('ALL');
+
+  const sortedSectors = useMemo(
+    () =>
+      sortAndFilterSectorRows(sectors, {
+        sortKey,
+        sortDir,
+        quadrant: quadrantFilter,
+      }),
+    [sectors, sortKey, sortDir, quadrantFilter],
+  );
+
+  const toggleHeaderSort = (key: SectorSortKey) => {
+    if (sortKey === key) {
+      setSortDir((prev) => (prev === 'desc' ? 'asc' : 'desc'));
+    } else {
+      setSortKey(key);
+      setSortDir(key === 'sector' ? 'asc' : 'desc');
+    }
+  };
+
+  const renderSortIcon = (key: SectorSortKey) => {
+    if (sortKey !== key) {
+      return <ArrowUpDown className="w-3 h-3 text-slate-400 shrink-0" />;
+    }
+    return sortDir === 'asc' ? (
+      <ArrowUp className="w-3 h-3 text-blue-700 dark:text-blue-400 shrink-0" />
+    ) : (
+      <ArrowDown className="w-3 h-3 text-blue-700 dark:text-blue-400 shrink-0" />
+    );
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
-            Market & Sector Rotation Analysis
+            Market &amp; Sector Rotation Analysis
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             Relative Strength vs NIFTY 50 across 1D, 1W, 1M, and 3M windows
@@ -290,46 +330,141 @@ export const SectorRotationView: React.FC<{
         </div>
 
         <div className="border border-slate-200 dark:border-slate-800 rounded-lg bg-white dark:bg-slate-900 overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800">
+          <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               NIFTY Sector Performance Matrix
             </h2>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <select
+                aria-label="Filter by quadrant"
+                value={quadrantFilter}
+                onChange={(e) => setQuadrantFilter(e.target.value as QuadrantFilter)}
+                className="px-2.5 py-1 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              >
+                <option value="ALL">All Quadrants</option>
+                <option value="Leading">Leading</option>
+                <option value="Improving">Improving</option>
+                <option value="Weakening">Weakening</option>
+                <option value="Lagging">Lagging</option>
+              </select>
+
+              <select
+                aria-label="Sort matrix column"
+                value={sortKey}
+                onChange={(e) => setSortKey(e.target.value as SectorSortKey)}
+                className="px-2.5 py-1 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              >
+                <option value="change1D">Sort: 1D</option>
+                <option value="change1W">Sort: 1W</option>
+                <option value="change1M">Sort: 1M</option>
+                <option value="relativeStrengthVsNifty">Sort: 3M RS</option>
+                <option value="sector">Sort: Sector</option>
+                <option value="quadrant">Sort: Quadrant</option>
+              </select>
+
+              <div className="inline-flex p-0.5 bg-slate-100 dark:bg-slate-800 rounded">
+                <button
+                  type="button"
+                  onClick={() => setSortDir('desc')}
+                  className={`px-2 py-1 text-[11px] font-medium rounded transition-colors whitespace-nowrap ${
+                    sortDir === 'desc'
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
+                      : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  {sortKey === 'sector' ? 'Z → A' : 'High → Low'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSortDir('asc')}
+                  className={`px-2 py-1 text-[11px] font-medium rounded transition-colors whitespace-nowrap ${
+                    sortDir === 'asc'
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
+                      : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  {sortKey === 'sector' ? 'A → Z' : 'Low → High'}
+                </button>
+              </div>
+            </div>
           </div>
+
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
-                  <th className="text-left py-2.5 px-4 font-medium">Sector</th>
-                  <th className="text-right py-2.5 px-3 font-medium">1D</th>
-                  <th className="text-right py-2.5 px-3 font-medium">1W</th>
-                  <th className="text-right py-2.5 px-3 font-medium">1M</th>
-                  <th className="text-right py-2.5 px-3 font-medium">3M RS</th>
-                  <th className="text-right py-2.5 px-4 font-medium">Quadrant</th>
+                  <th className="text-left py-2.5 px-4 font-medium">
+                    <button
+                      type="button"
+                      onClick={() => toggleHeaderSort('sector')}
+                      className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-slate-100 whitespace-nowrap"
+                    >
+                      <span>Sector</span>
+                      {renderSortIcon('sector')}
+                    </button>
+                  </th>
+                  {(
+                    [
+                      ['change1D', '1D'],
+                      ['change1W', '1W'],
+                      ['change1M', '1M'],
+                      ['relativeStrengthVsNifty', '3M RS'],
+                    ] as Array<[SectorSortKey, string]>
+                  ).map(([colKey, label]) => (
+                    <th key={colKey} className="text-right py-2.5 px-3 font-medium">
+                      <button
+                        type="button"
+                        onClick={() => toggleHeaderSort(colKey)}
+                        className="inline-flex items-center justify-end gap-1 hover:text-slate-900 dark:hover:text-slate-100 whitespace-nowrap"
+                      >
+                        <span>{label}</span>
+                        {renderSortIcon(colKey)}
+                      </button>
+                    </th>
+                  ))}
+                  <th className="text-right py-2.5 px-4 font-medium">
+                    <button
+                      type="button"
+                      onClick={() => toggleHeaderSort('quadrant')}
+                      className="inline-flex items-center justify-end gap-1 hover:text-slate-900 dark:hover:text-slate-100 whitespace-nowrap"
+                    >
+                      <span>Quadrant</span>
+                      {renderSortIcon('quadrant')}
+                    </button>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {sectors.map((s) => (
-                  <tr key={s.sector}>
-                    <td className="py-2.5 px-4 font-medium text-slate-900 dark:text-slate-100">{s.sector}</td>
-                    {[s.change1D, s.change1W, s.change1M, s.relativeStrengthVsNifty].map((v, i) => (
-                      <td
-                        key={i}
-                        className={`py-2.5 px-3 text-right font-mono-tabular ${
-                          v === null
-                            ? 'text-slate-400'
-                            : v >= 0
-                              ? 'text-emerald-700 dark:text-emerald-400'
-                              : 'text-red-700 dark:text-red-400'
-                        }`}
-                      >
-                        {v === null ? '—' : `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`}
-                      </td>
-                    ))}
-                    <td className="py-2.5 px-4 text-right font-medium text-slate-700 dark:text-slate-300">
-                      {s.quadrant}
+                {sortedSectors.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-8 px-4 text-center text-slate-500 dark:text-slate-400">
+                      No sectors match the {quadrantFilter} quadrant filter.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  sortedSectors.map((s) => (
+                    <tr key={s.sector} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                      <td className="py-2.5 px-4 font-medium text-slate-900 dark:text-slate-100">{s.sector}</td>
+                      {[s.change1D, s.change1W, s.change1M, s.relativeStrengthVsNifty].map((v, i) => (
+                        <td
+                          key={i}
+                          className={`py-2.5 px-3 text-right font-mono-tabular ${
+                            v === null
+                              ? 'text-slate-400'
+                              : v >= 0
+                                ? 'text-emerald-700 dark:text-emerald-400'
+                                : 'text-red-700 dark:text-red-400'
+                          }`}
+                        >
+                          {v === null ? '—' : `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`}
+                        </td>
+                      ))}
+                      <td className="py-2.5 px-4 text-right font-medium text-slate-700 dark:text-slate-300">
+                        {s.quadrant}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

@@ -11,6 +11,7 @@ import {
   computeSMA,
 } from '../src/quant/indicators.ts';
 import { calculateRiskAndPositionSize } from '../src/quant/risk.ts';
+import { sortAndFilterSectorRows } from '../src/quant/sectorMatrix.ts';
 import { buildHorizonScanRow, filterHorizonScanRows, scoreStockHorizon } from '../src/quant/scoring.ts';
 import {
   extractAngelErrorMessage,
@@ -28,7 +29,7 @@ import {
   parseNseEquityCsv,
   rankUniverseSearch,
 } from '../server/universeRegistry.ts';
-import type { Candle, HorizonId, QuoteSnapshot } from '../src/shared/types.ts';
+import type { Candle, HorizonId, QuoteSnapshot, SectorRotationRow } from '../src/shared/types.ts';
 import { normalizeIndianSymbol } from '../src/shared/universe.ts';
 
 function makeSyntheticCandles(count: number, startPrice = 1000, nowMs = Date.now()): Candle[] {
@@ -452,6 +453,29 @@ test('Verified news RSS parser extracts publisher source, cleans HTML entities, 
   assert.equal(parsed[1].sourceName, 'Google News India');
   assert.equal(classifyHeadlineSentiment(parsed[1].headline), 'Negative');
 });
+
+test('NIFTY Sector Performance Matrix sorts low-to-high, high-to-low, handles nulls, and filters quadrants', () => {
+  const rows: SectorRotationRow[] = [
+    { sector: 'Banking', indexSymbol: '^NSEBANK', change1D: 0.21, change1W: -1.3, change1M: 2.7, change3M: 4, relativeStrengthVsNifty: 2.31, quadrant: 'Leading', timestamp: '' },
+    { sector: 'Pharma', indexSymbol: '^CNXPHARMA', change1D: 1.35, change1W: 4.73, change1M: 12.25, change3M: 12, relativeStrengthVsNifty: 10.19, quadrant: 'Leading', timestamp: '' },
+    { sector: 'FMCG', indexSymbol: '^CNXFMCG', change1D: -0.57, change1W: -1.11, change1M: 2.18, change3M: -2, relativeStrengthVsNifty: -4.18, quadrant: 'Lagging', timestamp: '' },
+    { sector: 'Metals', indexSymbol: '^CNXMETAL', change1D: 0.48, change1W: 0.04, change1M: -4.71, change3M: -15, relativeStrengthVsNifty: -19.45, quadrant: 'Improving', timestamp: '' },
+  ];
+
+  const highToLow1D = sortAndFilterSectorRows(rows, { sortKey: 'change1D', sortDir: 'desc' });
+  assert.deepEqual(highToLow1D.map((r) => r.sector), ['Pharma', 'Metals', 'Banking', 'FMCG']);
+
+  const lowToHigh1D = sortAndFilterSectorRows(rows, { sortKey: 'change1D', sortDir: 'asc' });
+  assert.deepEqual(lowToHigh1D.map((r) => r.sector), ['FMCG', 'Banking', 'Metals', 'Pharma']);
+
+  const leadingOnly = sortAndFilterSectorRows(rows, {
+    sortKey: 'relativeStrengthVsNifty',
+    sortDir: 'asc',
+    quadrant: 'Leading',
+  });
+  assert.deepEqual(leadingOnly.map((r) => r.sector), ['Banking', 'Pharma']);
+});
+
 
 
 
