@@ -4,9 +4,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/index.ts": {
+    "api/index.js": {
       "maxDuration": 60,
-      "includeFiles": "{firebase-applet-config.json,server/**,src/quant/**,src/shared/**}"
+      "includeFiles": "firebase-applet-config.json"
     }
   },
   "rewrites": [
