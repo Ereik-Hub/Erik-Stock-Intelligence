@@ -5,6 +5,8 @@ import {
   BookOpen,
   Briefcase,
   Calculator,
+  Check,
+  ChevronDown,
   Clock,
   Compass,
   FileSearch,
@@ -165,6 +167,9 @@ function AppShell() {
 
   const [activeModule, setActiveModule] = useState<ModuleId>('live_market');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [openDropdownGroup, setOpenDropdownGroup] = useState<string | null>(null);
+  const headerNavRef = useRef<HTMLElement | null>(null);
+  const dropdownCloseTimerRef = useRef<number | null>(null);
 
   // Auth & Profile
   const [authUser, setAuthUser] = useState<User | null>(null);
@@ -524,16 +529,53 @@ function AppShell() {
     return () => window.clearTimeout(timer);
   }, [symbolInput, searchOpen]);
 
-  // Close search autocomplete dropdown on outside click
+  const clearDropdownTimer = useCallback(() => {
+    if (dropdownCloseTimerRef.current !== null) {
+      window.clearTimeout(dropdownCloseTimerRef.current);
+      dropdownCloseTimerRef.current = null;
+    }
+  }, []);
+
+  const openGroupMenu = useCallback(
+    (group: string) => {
+      clearDropdownTimer();
+      setOpenDropdownGroup(group);
+    },
+    [clearDropdownTimer],
+  );
+
+  const scheduleCloseGroupMenu = useCallback(() => {
+    clearDropdownTimer();
+    dropdownCloseTimerRef.current = window.setTimeout(() => {
+      setOpenDropdownGroup(null);
+    }, 140);
+  }, [clearDropdownTimer]);
+
+  // Close search autocomplete, top-bar dropdowns, and mobile drawer on outside click or Escape
   useEffect(() => {
     const onDocMouseDown = (e: MouseEvent) => {
       if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
         setSearchOpen(false);
       }
+      if (headerNavRef.current && !headerNavRef.current.contains(e.target as Node)) {
+        setOpenDropdownGroup(null);
+      }
+    };
+    const onDocKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSearchOpen(false);
+        setOpenDropdownGroup(null);
+        setMobileMenuOpen(false);
+      }
     };
     document.addEventListener('mousedown', onDocMouseDown);
-    return () => document.removeEventListener('mousedown', onDocMouseDown);
-  }, []);
+    document.addEventListener('keydown', onDocKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onDocMouseDown);
+      document.removeEventListener('keydown', onDocKeyDown);
+      clearDropdownTimer();
+    };
+  }, [clearDropdownTimer]);
 
   // Fast 3-second real-time equity LTP & order depth polling
   useEffect(() => {
@@ -599,13 +641,17 @@ function AppShell() {
     setChartDrawerSymbol(sym);
   }, []);
 
-  const navigateWorkspaceModule = useCallback((mod: ModuleId, scrollToWorkspace = false) => {
-    setActiveModule(mod);
-    setMobileMenuOpen(false);
-    if (scrollToWorkspace) {
-      workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, []);
+  const navigateWorkspaceModule = useCallback(
+    (mod: ModuleId, scrollToWorkspace = false) => {
+      setActiveModule(mod);
+      setOpenDropdownGroup(null);
+      setMobileMenuOpen(false);
+      if (scrollToWorkspace) {
+        workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    },
+    [],
+  );
 
   const handlePublishReport = async () => {
     if (!authUser) {
@@ -660,15 +706,16 @@ function AppShell() {
 
   return (
     <div className="min-h-screen flex flex-col bg-white dark:bg-[#121212] text-[#17191C] dark:text-[#E7E7E7] overflow-x-clip">
-      {/* Steep Fixed 64px Frosted Navigation Bar */}
-      <header className="fixed top-0 left-0 right-0 z-40 h-16 px-5 bg-white/80 dark:bg-[#222222]/78 backdrop-blur-[15.6px] border-b border-[#E7E8EA] dark:border-white/[0.05] transition-all duration-500">
-        <div className="max-w-[1200px] h-full mx-auto flex items-center justify-between gap-8">
+      {/* Steep Fixed 64px Frosted Navigation Bar with 4 Section Dropdowns */}
+      <header className="fixed top-0 left-0 right-0 z-40 h-16 px-4 sm:px-6 bg-white/85 dark:bg-[#222222]/85 backdrop-blur-[15.6px] border-b border-[#E7E8EA] dark:border-white/[0.05] transition-all duration-500">
+        <div className="max-w-[1380px] h-full mx-auto flex items-center justify-between gap-4 lg:gap-6">
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               className="lg:hidden w-8 h-8 inline-flex items-center justify-center rounded-full border border-[#E7E8EA] dark:border-white/[0.08] bg-white/60 dark:bg-[#1E1E1E]"
               aria-label="Toggle module navigation"
+              aria-expanded={mobileMenuOpen}
             >
               {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
@@ -677,6 +724,8 @@ function AppShell() {
               onClick={(e) => {
                 e.preventDefault();
                 setActiveModule('live_market');
+                setOpenDropdownGroup(null);
+                setMobileMenuOpen(false);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               className="inline-flex items-center gap-2.5 text-[#17191C] dark:text-[#E7E7E7] whitespace-nowrap shrink-0"
@@ -688,26 +737,88 @@ function AppShell() {
             </a>
           </div>
 
-          <nav className="hidden md:flex items-center gap-2 text-[15px] font-normal text-[#777B86] dark:text-[#A0A0A0]">
-            {[
-              { id: 'live_market' as ModuleId, label: 'Market', active: activeModule === 'live_market' || activeModule === 'sector_rotation' || activeModule === 'fii_dii' || activeModule === 'news' || activeModule === 'angel_one' },
-              { id: 'swing' as ModuleId, label: 'Horizons', active: HORIZON_MODULES.includes(activeModule as HorizonId) },
-              { id: 'backtesting' as ModuleId, label: 'Quant Lab', active: activeModule === 'backtesting' || activeModule === 'risk_sizing' || activeModule === 'technicals' || activeModule === 'fundamentals' || activeModule === 'screener' },
-              { id: 'track_record' as ModuleId, label: 'Track Record', active: activeModule === 'track_record' || activeModule === 'portfolio' || activeModule === 'governance' },
-            ].map((navItem) => (
-              <button
-                key={navItem.id}
-                type="button"
-                onClick={() => navigateWorkspaceModule(navItem.id, true)}
-                className={`px-3.5 py-1.5 rounded-full transition-colors whitespace-nowrap shrink-0 ${
-                  navItem.active
-                    ? 'bg-[#17191C]/[0.06] dark:bg-white/[0.08] text-[#17191C] dark:text-[#E7E7E7]'
-                    : 'hover:text-[#17191C] dark:hover:text-white'
-                }`}
-              >
-                {navItem.label}
-              </button>
-            ))}
+          <nav
+            ref={headerNavRef}
+            aria-label="Workspace sections"
+            className="hidden lg:flex items-center gap-1.5 text-[14px] font-normal text-[#777B86] dark:text-[#A0A0A0]"
+          >
+            {NAV_GROUPS.map((group) => {
+              const isOpen = openDropdownGroup === group.group;
+              const hasActiveChild = group.items.some((item) => item.id === activeModule);
+              return (
+                <div
+                  key={group.group}
+                  className="relative"
+                  onMouseEnter={() => openGroupMenu(group.group)}
+                  onMouseLeave={scheduleCloseGroupMenu}
+                >
+                  <button
+                    type="button"
+                    aria-haspopup="menu"
+                    aria-expanded={isOpen}
+                    onClick={() => {
+                      clearDropdownTimer();
+                      setOpenDropdownGroup((prev) => (prev === group.group ? null : group.group));
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full transition-colors whitespace-nowrap shrink-0 ${
+                      hasActiveChild || isOpen
+                        ? 'bg-[#17191C]/[0.07] dark:bg-white/[0.09] text-[#17191C] dark:text-[#E7E7E7]'
+                        : 'hover:text-[#17191C] dark:hover:text-white'
+                    }`}
+                  >
+                    <span>{group.group}</span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 opacity-70 transition-transform duration-150 ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {isOpen && (
+                    <div
+                      className="absolute left-0 top-full pt-2 z-50"
+                      onMouseEnter={() => openGroupMenu(group.group)}
+                      onMouseLeave={scheduleCloseGroupMenu}
+                    >
+                      <div
+                        role="menu"
+                        aria-label={group.group}
+                        className="w-60 p-1.5 rounded-[16px] bg-white dark:bg-[#1A1A1A] border border-[#E7E8EA] dark:border-white/[0.08] shadow-2xl"
+                      >
+                        <div className="px-3 py-1.5 text-[11px] font-medium text-[#777B86] dark:text-[#898989]">
+                          {group.group}
+                        </div>
+                        <div className="space-y-0.5">
+                          {group.items.map((item) => {
+                            const Icon = item.icon;
+                            const isActive = activeModule === item.id;
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                role="menuitem"
+                                onClick={() => navigateWorkspaceModule(item.id, true)}
+                                className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 text-xs font-medium rounded-full transition-colors text-left whitespace-nowrap ${
+                                  isActive
+                                    ? 'bg-[#17191C] text-white dark:bg-white dark:text-black'
+                                    : 'text-[#777B86] dark:text-[#A0A0A0] hover:bg-[#17191C]/[0.05] dark:hover:bg-white/[0.06] hover:text-[#17191C] dark:hover:text-[#E7E7E7]'
+                                }`}
+                              >
+                                <span className="inline-flex items-center gap-2.5 min-w-0">
+                                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                                  <span className="truncate">{item.label}</span>
+                                </span>
+                                {isActive && <Check className="w-3.5 h-3.5 shrink-0" />}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </nav>
 
           <div className="shrink-0">
@@ -732,6 +843,55 @@ function AppShell() {
         </div>
       </header>
 
+      {/* Collapsible Grouped Mobile & Tablet Navigation Drawer */}
+      {mobileMenuOpen && (
+        <>
+          <div
+            aria-hidden="true"
+            onClick={() => setMobileMenuOpen(false)}
+            className="fixed inset-0 top-16 z-30 bg-black/45 backdrop-blur-[2px] lg:hidden"
+          />
+          <nav
+            aria-label="Mobile grouped workspace menu"
+            className="fixed top-16 left-0 right-0 z-40 max-h-[calc(100vh-4rem)] overflow-y-auto bg-[#FAFAFB] dark:bg-[#1A1A1A] border-b border-[#E7E8EA] dark:border-white/[0.08] shadow-2xl lg:hidden"
+          >
+            <div className="max-w-[960px] mx-auto p-5 grid grid-cols-1 sm:grid-cols-2 gap-6">
+              {NAV_GROUPS.map((group) => (
+                <div key={group.group} className="space-y-1.5">
+                  <div className="px-3 pb-1 text-[11px] font-medium text-[#777B86] dark:text-[#898989] border-b border-[#E7E8EA] dark:border-white/[0.05]">
+                    {group.group}
+                  </div>
+                  <div className="space-y-0.5 pt-1">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      const isActive = activeModule === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => navigateWorkspaceModule(item.id, true)}
+                          className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 text-xs font-medium rounded-full transition-colors text-left ${
+                            isActive
+                              ? 'bg-[#17191C] text-white dark:bg-white dark:text-black'
+                              : 'text-[#777B86] dark:text-[#A0A0A0] hover:bg-[#17191C]/[0.05] dark:hover:bg-white/[0.06] hover:text-[#17191C] dark:hover:text-[#E7E7E7]'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-2.5 min-w-0">
+                            <Icon className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">{item.label}</span>
+                          </span>
+                          {isActive && <Check className="w-3.5 h-3.5 shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </nav>
+        </>
+      )}
+
       {/* Fixed Header Offset + Steep Opening Editorial Stage */}
       <div className="pt-16">
         <SteepEditorialOpening
@@ -744,54 +904,14 @@ function AppShell() {
         />
       </div>
 
-      {/* Main Live Trading Workspace: Sidebar + Content */}
-      <div id="live-workspace" ref={workspaceRef} className="flex-1 flex relative scroll-mt-16 overflow-x-clip">
-        {/* Sidebar Navigation (250px) */}
-        <aside
-          className={`${
-            mobileMenuOpen ? 'block fixed inset-y-16 left-0 z-30 w-64 shadow-2xl' : 'hidden'
-          } lg:block lg:w-64 shrink-0 border-r border-[#E7E8EA] dark:border-white/[0.05] bg-[#FAFAFB] dark:bg-[#121212] overflow-y-auto`}
-        >
-          <div className="p-4 space-y-5">
-            {NAV_GROUPS.map((g) => (
-              <div key={g.group}>
-                <div className="px-3 pb-1.5 text-[11px] font-medium text-[#777B86] dark:text-[#898989]">
-                  {g.group}
-                </div>
-                <div className="space-y-0.5">
-                  {g.items.map((item) => {
-                    const Icon = item.icon;
-                    const active = activeModule === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          setActiveModule(item.id);
-                          setMobileMenuOpen(false);
-                        }}
-                        className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-full transition-colors text-left ${
-                          active
-                            ? 'bg-[#17191C] text-white dark:bg-white dark:text-black'
-                            : 'text-[#777B86] dark:text-[#A0A0A0] hover:bg-[#17191C]/[0.05] dark:hover:bg-white/[0.06] hover:text-[#17191C] dark:hover:text-[#E7E7E7]'
-                        }`}
-                      >
-                        <Icon className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate">{item.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        </aside>
-
+      {/* Main Live Trading Workspace (Full-Width Viewport Without Left Sidebar) */}
+      <div id="live-workspace" ref={workspaceRef} className="flex-1 flex flex-col relative scroll-mt-16 overflow-x-clip">
         {/* Main Viewport */}
         <main className="flex-1 min-w-0 flex flex-col overflow-x-hidden">
           {/* Steep Workspace Control Toolbar */}
-          <div className="border-b border-[#E7E8EA] dark:border-white/[0.05] bg-[#FAFAFB] dark:bg-[#1A1A1A] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
-            <form onSubmit={handleSymbolSubmit} className="flex flex-wrap items-center gap-2">
+          <div className="border-b border-[#E7E8EA] dark:border-white/[0.05] bg-[#FAFAFB] dark:bg-[#1A1A1A]">
+            <div className="max-w-[1380px] mx-auto w-full px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
+              <form onSubmit={handleSymbolSubmit} className="flex flex-wrap items-center gap-2">
               <div className="relative" ref={searchBoxRef}>
                 <Search className="w-3.5 h-3.5 text-[#777B86] dark:text-[#898989] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
@@ -956,17 +1076,20 @@ function AppShell() {
                 <span>{darkMode ? 'Light' : 'Dark'}</span>
               </button>
             </div>
+            </div>
           </div>
 
           {/* Alerts / Errors */}
           {(bundleError || authError) && (
-            <div className="mx-4 sm:mx-6 mt-4 p-3.5 border border-red-200 dark:border-red-900/60 rounded-[16px] bg-red-50/70 dark:bg-red-950/20 text-xs text-red-700 dark:text-red-400">
-              {bundleError || authError}
+            <div className="mx-auto max-w-[1380px] w-full px-4 sm:px-8 mt-4">
+              <div className="p-3.5 border border-red-200 dark:border-red-900/60 rounded-[16px] bg-red-50/70 dark:bg-red-950/20 text-xs text-red-700 dark:text-red-400">
+                {bundleError || authError}
+              </div>
             </div>
           )}
 
           {/* Active Module Content */}
-          <div className="flex-1 p-4 sm:p-8 max-w-[1280px] w-full mx-auto">
+          <div className="flex-1 p-4 sm:p-8 max-w-[1380px] w-full mx-auto">
             {activeModule === 'live_market' && (
               <LiveMarketDashboardView
                 overview={overview}
