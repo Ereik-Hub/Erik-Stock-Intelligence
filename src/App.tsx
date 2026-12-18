@@ -32,6 +32,7 @@ import { BtstEngineView } from './components/BtstEngineView.tsx';
 import type { HorizonScannerFilters } from './components/HorizonScannerPanel.tsx';
 import { IntradayEngineView } from './components/IntradayEngineView.tsx';
 import { QuickChartDrawer } from './components/QuickChartDrawer.tsx';
+import { SwingEngineView } from './components/SwingEngineView.tsx';
 import {
   SteepBrandSymbol,
   SteepEditorialClosingAndDirectory,
@@ -599,14 +600,24 @@ function AppShell() {
   }, [liveSyncEnabled, activeModule, loadMarketOverview]);
 
   useEffect(() => {
-    if (HORIZON_MODULES.includes(activeModule as HorizonId)) {
+    if (
+      HORIZON_MODULES.includes(activeModule as HorizonId) &&
+      activeModule !== 'btst' &&
+      activeModule !== 'intraday' &&
+      activeModule !== 'swing'
+    ) {
       const h = activeModule as HorizonId;
       loadHorizonAnalysis(activeSymbol, h, simulateStale);
     }
   }, [activeModule, activeSymbol, simulateStale]);
 
   useEffect(() => {
-    if (HORIZON_MODULES.includes(activeModule as HorizonId)) {
+    if (
+      HORIZON_MODULES.includes(activeModule as HorizonId) &&
+      activeModule !== 'btst' &&
+      activeModule !== 'intraday' &&
+      activeModule !== 'swing'
+    ) {
       const h = activeModule as HorizonId;
       if (!horizonScans[h]) {
         runHorizonScan(h);
@@ -1223,9 +1234,98 @@ function AppShell() {
               />
             )}
 
+            {activeModule === 'swing' && (
+              <SwingEngineView
+                activeSymbol={activeSymbol}
+                isAuthenticated={Boolean(authUser)}
+                onSignIn={handleSignIn}
+                onSelectSymbol={handleSelectSymbolFromChild}
+                onOpenChart={openQuickChart}
+                onOpenAngelGuide={() => setActiveModule('angel_one')}
+                onAddToPortfolio={async (setup, shares) => {
+                  if (!authUser) {
+                    handleSignIn();
+                    return;
+                  }
+                  await addPortfolioPosition(authUser.uid, {
+                    symbol: setup.symbol,
+                    exchange: setup.exchange,
+                    quantity: Math.max(1, shares || 10),
+                    avgEntryPrice: setup.entryRange.ideal,
+                    stopLoss: setup.stopLoss,
+                    targetPrice: setup.target2,
+                    horizon: 'swing',
+                  });
+                }}
+                onSaveThesisReport={async (setup) => {
+                  if (!authUser) {
+                    handleSignIn();
+                    return;
+                  }
+                  await saveResearchReport(authUser.uid, {
+                    symbol: setup.symbol,
+                    ticker: setup.ticker,
+                    exchange: setup.exchange,
+                    companyName: setup.companyName,
+                    horizon: 'swing',
+                    modelVersion: 'swing-v2.0',
+                    researchScore: setup.swingScore,
+                    isCalibratedProbability: false,
+                    scoreBand:
+                      setup.swingScore >= 85
+                        ? 'Strong'
+                        : setup.swingScore >= 70
+                          ? 'Constructive'
+                          : setup.swingScore >= 50
+                            ? 'Neutral'
+                            : 'Weak',
+                    gateStatus: setup.eligible ? 'APPROVED' : 'REJECTED_RISK',
+                    gateReasons: setup.hardGatesTriggered.length > 0 ? setup.hardGatesTriggered : setup.exclusionReasons,
+                    entryCondition: `Buy ₹${setup.entryRange.low}–₹${setup.entryRange.high} (limit ₹${setup.entryModes.limitOrderPrice})`,
+                    entryPrice: setup.entryRange.ideal,
+                    targetScenarios: {
+                      conservative: setup.target1,
+                      base: setup.target2,
+                      stretch: setup.target3,
+                    },
+                    stopLoss: setup.stopLoss,
+                    invalidationLevel: setup.invalidationLevel,
+                    holdingPeriod: setup.holdingBucketLabel,
+                    supportLevels: setup.supportLevels,
+                    resistanceLevels: setup.resistanceLevels,
+                    rewardToRisk: setup.rewardToRisk,
+                    factorBreakdown: setup.categoryBreakdown.map((c) => ({
+                      factor: c.label,
+                      weightPct: c.effectiveWeight,
+                      rawValue: c.available ? `${c.netScore}/${c.effectiveWeight}` : 'Unavailable',
+                      subscore: c.effectiveWeight > 0 ? Math.round((c.netScore / c.effectiveWeight) * 100) : 0,
+                      stance:
+                        c.netScore >= c.effectiveWeight * 0.65
+                          ? 'Positive'
+                          : c.netScore >= c.effectiveWeight * 0.4
+                            ? 'Neutral'
+                            : 'Negative',
+                    })),
+                    supportingEvidence: setup.tradeReasoning,
+                    contradictoryEvidence: [...setup.conflictingEvidence, ...setup.exclusionReasons],
+                    citations: setup.newsItems.slice(0, 5).map((n) => ({
+                      title: n.headline,
+                      url: n.url,
+                      source: n.sourceName,
+                      publishedAt: n.publishedDate,
+                    })),
+                    dataTimestamp: setup.dataTimestamp,
+                    disclaimer: setup.disclaimer,
+                  });
+                  listResearchReports().then(setTrackReports).catch(() => {});
+                }}
+              />
+            )}
+
             {HORIZON_MODULES.includes(activeModule as HorizonId) &&
               activeModule !== 'btst' &&
-              activeModule !== 'intraday' && (
+              activeModule !== 'intraday' &&
+              activeModule !== 'swing' && (
               <HorizonEngineView
                 horizon={activeModule as HorizonId}
                 activeSymbol={activeSymbol}

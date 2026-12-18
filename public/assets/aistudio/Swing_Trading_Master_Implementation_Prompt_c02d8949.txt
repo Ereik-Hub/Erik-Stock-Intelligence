@@ -1,0 +1,1124 @@
+Advanced Swing Trading Engine – Master Implementation Prompt
+
+Act as a senior quantitative analyst, professional swing trader, fundamental research analyst, financial data scientist, algorithmic trading specialist, full-stack developer and software architect.
+
+Implement a complete, production-ready Swing Trading Stock Analysis and Recommendation Engine in my existing Indian stock market web application.
+
+Preserve all existing BTST, intraday and other application features. Reuse the existing database, market data integrations, authentication, technical indicator engine and risk-management infrastructure wherever practical.
+
+1. Primary Objective
+
+Develop an intelligent swing trading engine that continuously scans NSE and BSE stocks, identifies favourable medium-term price movements and generates technically and fundamentally justified trading setups.
+
+Support the following holding periods:
+- Short swing: 2–5 trading days.
+- Medium swing: 5–15 trading days.
+- Extended swing: 15–30 trading days.
+
+Make holding periods configurable and assign recommendations to the appropriate category based on the strategy and historical behaviour.
+
+Every recommendation must include:
+- Stock name and symbol.
+- Current market price.
+- Buy entry range.
+- Target 1, Target 2 and Target 3.
+- Stop-loss.
+- Trailing stop-loss.
+- Expected holding period.
+- Expected target return.
+- Risk-to-reward ratio.
+- Support and resistance levels.
+- Swing trading score out of 100.
+- Technical strength score.
+- Fundamental quality score.
+- Sector strength.
+- Market sentiment.
+- Institutional activity.
+- News and corporate event risk.
+- Position size.
+- Detailed trade reasoning.
+- Trade invalidation conditions.
+- Data sources and timestamps.
+
+Never generate fabricated market prices, financial results, indicator values or unsupported return predictions.
+
+2. Authentic Market Data Integration
+
+Integrate authorised data sources:
+- Kotak Neo API.
+- NSE and BSE.
+- Supported broker market data APIs.
+- Historical adjusted and unadjusted OHLCV data.
+- Daily delivery reports.
+- Company financial statements.
+- Quarterly and annual financial results.
+- Corporate announcements.
+- Shareholding patterns.
+- Promoter pledging disclosures.
+- Insider trading disclosures.
+- Bulk and block deals.
+- Futures and options data.
+- Sector indices.
+- FII/DII activity.
+- India VIX.
+- Global market data.
+- RBI and government announcements.
+- Authenticated financial news sources.
+
+Implement secure authentication, API rate-limit management, caching, automatic reconnection, data validation and stale-data protection.
+
+Never expose API credentials in frontend code.
+
+3. Primary Stock Screening Parameters
+
+Implement configurable default screening filters:
+
+Parameter | Suggested default
+Stock universe | NSE 500 / Nifty 500 constituents
+Minimum price | ₹50
+Minimum market capitalisation | ₹1,000 crore
+Average daily traded value | ₹10 crore
+Average daily volume | Adequate for position size
+Relative volume on breakout | Above 1.5×
+ATR percentage | 1.5%–6%
+Preferred risk-to-reward | 1:2 or higher
+Minimum risk-to-reward | 1:1.5
+Minimum swing score | 80/100
+Holding period | 2–30 trading days
+Price trend | Strategy-specific bullish confirmation
+Delivery trend | Stable or increasing
+
+Exclude or flag:
+- Illiquid stocks.
+- Penny stocks.
+- Excessively speculative stocks.
+- Restricted securities.
+- ASM/GSM/ESM stocks.
+- Companies with serious governance concerns.
+- Companies with significant unresolved regulatory issues.
+- Stocks with insufficient historical data.
+- Companies facing potentially adverse corporate events.
+
+All filters must be user-configurable.
+
+4. Technical Indicator Engine
+
+Calculate the following indicators accurately:
+- EMA: 5, 9, 13, 20, 50, 100 and 200.
+- SMA: 20, 50, 100 and 200.
+- RSI: 14.
+- MACD: 12, 26, 9.
+- ADX: 14.
+- DMI: 14.
+- ATR: 14.
+- Supertrend: 10, 3.
+- Bollinger Bands: 20, 2.
+- Ichimoku Cloud: 9, 26, 52.
+- Stochastic RSI: 14, 14, 3, 3.
+- On-Balance Volume.
+- Money Flow Index: 14.
+- Chaikin Money Flow: 20.
+- Rate of Change: 10 and 20.
+- Donchian Channel: 20 and 55.
+- Keltner Channels.
+- Anchored VWAP.
+- Fibonacci retracement.
+- Fibonacci extension.
+- Monthly and weekly pivot points.
+- Relative Strength against benchmark and sector.
+- Historical volatility.
+
+Default bullish indicator conditions:
+
+Indicator | Preferred condition
+Price vs EMA 20 | Above EMA 20
+EMA 20 vs EMA 50 | EMA 20 above EMA 50
+EMA 50 vs EMA 200 | EMA 50 above EMA 200
+RSI | 50–70
+ADX | Above 20–25
+MACD | Bullish crossover or improving histogram
+Supertrend | Bullish
+OBV | Rising
+Chaikin Money Flow | Positive
+Money Flow Index | Above 50
+Price structure | Higher highs and higher lows
+Relative strength | Outperforming benchmark
+
+Use different confirmation thresholds for momentum, breakout, pullback and reversal strategies.
+
+Prevent excessive double-counting of correlated indicators.
+
+5. Multi-Timeframe Analysis
+
+Conduct simultaneous analysis using:
+- Monthly.
+- Weekly.
+- Daily.
+- 4-hour or equivalent session-aligned candles.
+- 1-hour.
+- 30-minute.
+- 15-minute.
+
+Timeframe responsibilities:
+- Monthly: Long-term market structure and major resistance.
+- Weekly: Primary swing trend.
+- Daily: Main trading setup and confirmation.
+- 4-hour: Intermediate momentum.
+- 1-hour: Entry and pullback confirmation.
+- 30-minute and 15-minute: Execution refinement.
+
+Use exchange-session-aligned candle construction. Do not create misleading candles extending beyond normal trading hours.
+
+Clearly distinguish completed candles from partially formed candles.
+
+6. Market Regime Detection
+
+Classify the overall market as:
+- Strong bullish.
+- Moderate bullish.
+- Bearish.
+- Range-bound.
+- Accumulation phase.
+- Distribution phase.
+- High-volatility phase.
+- Low-volatility phase.
+- Market correction.
+- Recovery phase.
+
+Use:
+- Nifty 50 and Nifty 500 trends.
+- Market breadth.
+- Percentage of stocks above 50 and 200 EMA.
+- ADX.
+- India VIX.
+- Benchmark volatility.
+- Advance-decline ratio.
+- New 52-week highs and lows.
+- Sector leadership.
+
+Automatically select appropriate strategies based on the prevailing market regime.
+
+7. Swing Trading Strategy Engine
+
+Implement independent algorithms for the following strategies.
+
+Strategy A: Breakout Trading
+
+Identify stocks breaking:
+- Previous swing high.
+- 20-day high.
+- 55-day high.
+- 52-week high.
+- Multi-week resistance.
+- Consolidation range.
+- Long-term trendline resistance.
+
+Require volume confirmation, valid price structure, realistic upside potential and sufficient risk-to-reward.
+
+Strategy B: Breakout and Retest
+
+Identify stocks that:
+- Break a well-established resistance.
+- Retrace towards the breakout level.
+- Hold the breakout level as support.
+- Show bullish price-action confirmation.
+- Resume upward momentum.
+
+Reject failed breakouts.
+
+Strategy C: EMA Pullback
+
+Identify stocks in established uptrends that retrace towards:
+- 20 EMA.
+- 50 EMA.
+- 100 EMA, where appropriate.
+
+Require controlled pullback, reducing selling pressure and bullish continuation confirmation.
+
+Strategy D: Fibonacci Pullback
+
+Identify retracements towards configurable Fibonacci levels:
+- 23.6%.
+- 38.2%.
+- 50%.
+- 61.8%.
+- 78.6%.
+
+Require additional support, trend and price-action confirmation.
+
+Use Fibonacci extensions only as potential target references, not guaranteed projections.
+
+Strategy E: Volatility Contraction Pattern
+
+Detect VCP-type formations using:
+- Progressively smaller price contractions.
+- Declining volume during consolidation.
+- Improving relative strength.
+- Reduced ATR.
+- Clearly defined breakout pivot.
+- Strong breakout volume.
+
+Create measurable algorithmic rules rather than subjective pattern descriptions.
+
+Strategy F: Cup and Handle
+
+Identify:
+- Rounded recovery.
+- Base formation.
+- Controlled handle retracement.
+- Breakout above resistance.
+- Supporting volume.
+
+Strategy G: Bull Flag and Pennant
+
+Identify:
+- Initial strong upward movement.
+- Controlled consolidation.
+- Declining volume during consolidation.
+- Breakout continuation.
+- Adequate upside before resistance.
+
+Strategy H: Double Bottom and Reversal
+
+Identify:
+- Double bottom.
+- Triple bottom.
+- Inverse head and shoulders.
+- Bullish divergence.
+- Failed breakdown.
+- Support rejection.
+
+Require confirmation of market structure reversal.
+
+Strategy I: Sector Rotation Momentum
+
+Identify stocks belonging to sectors showing improving relative strength over:
+- 5 trading days.
+- 10 trading days.
+- 20 trading days.
+- 60 trading days.
+
+Prioritise genuine market leadership and sustained volume participation.
+
+Strategy J: Darvas Box Breakout
+
+Automatically identify consolidation boxes, upper and lower boundaries, breakout confirmation and invalidation levels.
+
+Apply liquidity and volume filters.
+
+Strategy K: Donchian Channel Breakout
+
+Detect breakouts above configurable 20-day and 55-day channel highs.
+
+Use ATR-based risk management and trend confirmation.
+
+Strategy L: Bollinger Band and Keltner Squeeze
+
+Identify volatility contraction followed by confirmed expansion.
+
+Measure:
+- Bollinger Band width.
+- ATR contraction.
+- Keltner Channel relationship.
+- Breakout direction.
+- Volume expansion.
+
+Strategy M: Earnings Momentum
+
+Identify stocks displaying sustained momentum following authentic earnings announcements, improved management guidance or other material positive developments.
+
+Evaluate whether the market has already priced in the information.
+
+Strategy N: Relative Strength Leadership
+
+Identify stocks consistently outperforming their benchmark and relevant sector over several observation periods.
+
+Look for favourable consolidations, pullbacks and renewed momentum.
+
+Backtest each strategy independently before combining its signals with other strategies.
+
+8. Automated Chart Pattern Recognition
+
+Implement detection for:
+- Cup and handle.
+- Double bottom.
+- Triple bottom.
+- Inverse head and shoulders.
+- Ascending triangle.
+- Symmetrical triangle.
+- Bull flag.
+- Bull pennant.
+- Falling wedge.
+- Rounding bottom.
+- Volatility contraction.
+- Darvas Box.
+- Rectangle breakout.
+- Channel breakout.
+- Base breakout.
+- Higher-high and higher-low formation.
+
+For bearish risk and exit analysis, detect:
+- Double top.
+- Head and shoulders.
+- Rising wedge.
+- Lower-high and lower-low formation.
+- Breakdown below support.
+- Failed breakout.
+- Distribution patterns.
+
+For each pattern, calculate formation duration, breakout level, support, resistance, target projection, risk level, volume confirmation and pattern quality.
+
+Display chart patterns directly on interactive charts.
+
+9. Candlestick Pattern Analysis
+
+Detect:
+- Bullish engulfing.
+- Hammer.
+- Inverted hammer.
+- Morning star.
+- Bullish harami.
+- Three white soldiers.
+- Piercing pattern.
+- Bullish marubozu.
+- Dragonfly doji.
+- Inside bar breakout.
+- Tweezer bottom.
+
+Also identify bearish patterns for exit and risk assessment.
+
+Analyse candlestick body, upper and lower wicks, prior trend, support or resistance proximity and confirming volume.
+
+Do not generate trade signals based solely on one candlestick pattern.
+
+10. Volume and Delivery Analysis
+
+Calculate:
+- Daily relative volume.
+- 10-day and 20-day average volume.
+- Breakout volume.
+- Volume accumulation and distribution proxies.
+- Volume-price divergence.
+- On-Balance Volume.
+- Chaikin Money Flow.
+- Money Flow Index.
+- Delivery percentage.
+- Delivery quantity.
+- 5-day, 10-day and 20-day delivery trends.
+- Historical volume-profile levels where reliable data is available.
+
+Calculate relative volume:
+
+RVOL = Current Volume / Historical Average Volume
+
+Use equivalent time periods for intraday calculations.
+
+Look for declining volume during constructive consolidation and expanding volume during confirmed breakouts.
+
+Do not interpret delivery percentage as direct proof of institutional buying.
+
+11. Fundamental Analysis Engine
+
+Integrate financial quality checks to reduce exposure to fundamentally weak companies.
+
+Analyse:
+
+Growth Parameters
+- Quarterly revenue growth.
+- Annual revenue growth.
+- Quarterly profit growth.
+- Annual profit growth.
+- Earnings per share growth.
+- Three-year revenue CAGR.
+- Three-year profit CAGR.
+- Operating profit growth.
+
+Profitability Parameters
+- Return on Equity.
+- Return on Capital Employed.
+- Return on Assets.
+- Operating profit margin.
+- Net profit margin.
+- Margin consistency.
+
+Financial Strength
+- Debt-to-equity ratio.
+- Interest coverage ratio.
+- Current ratio.
+- Free cash flow.
+- Operating cash flow.
+- Debt repayment capacity.
+- Working capital efficiency.
+
+Valuation Parameters
+- Price-to-earnings ratio.
+- Price-to-book ratio.
+- PEG ratio.
+- EV/EBITDA.
+- Price-to-sales ratio.
+- Free cash flow yield.
+- Industry-relative valuation.
+- Historical valuation range.
+
+Ownership and Governance
+- Promoter holding.
+- Promoter pledging.
+- Institutional shareholding.
+- Insider transactions.
+- Auditor qualifications.
+- Corporate governance issues.
+- Regulatory investigations.
+
+Suggested initial quality filters:
+
+Parameter | Suggested default
+Revenue growth | Positive
+Profit growth | Positive or improving
+ROE | Above 12%
+ROCE | Above 15%
+Debt-to-equity | Below 1 for applicable businesses
+Operating cash flow | Positive
+Interest coverage | Above 3
+Promoter pledging | Prefer low or zero
+Governance concerns | No significant unresolved issues
+
+Apply sector-specific financial benchmarks.
+
+Do not use standard industrial debt-to-equity and cash flow filters indiscriminately for banks, NBFCs and insurance companies.
+
+For financial companies, separately analyse asset quality, capital adequacy, net interest margin, credit costs and relevant industry-specific metrics.
+
+Use fundamentals as a quality and risk filter rather than the sole basis for short-duration trade signals.
+
+12. Relative Strength and Sector Rotation Engine
+
+Calculate stock performance over:
+- 1 week.
+- 2 weeks.
+- 1 month.
+- 3 months.
+- 6 months.
+- 12 months.
+
+Compare with:
+- Nifty 50.
+- Nifty 500.
+- Relevant sector index.
+- Peer companies.
+
+Develop a relative strength percentile ranking from 0 to 100 using an eligible stock universe.
+
+Identify sectors transitioning through:
+- Leading.
+- Weakening.
+- Lagging.
+- Improving.
+
+Provide an interactive sector rotation chart and sector heatmap.
+
+Distinguish relative strength versus a benchmark from the RSI momentum indicator.
+
+13. Institutional Activity and Ownership Analysis
+
+Analyse available published data relating to:
+- FII/DII activity.
+- Mutual fund holdings.
+- Institutional shareholding changes.
+- Promoter purchases.
+- Promoter sales.
+- Bulk and block deals.
+- Insider transactions.
+- Delivery trends.
+- Changes in free float.
+
+Use each dataset's actual publication timestamp.
+
+Do not present delayed shareholding disclosures as live institutional buying signals.
+
+14. Futures and Options Analysis
+
+For stocks available in the F&O segment, analyse:
+- Futures price.
+- Open interest.
+- Multi-day OI changes.
+- Long buildup.
+- Short buildup.
+- Short covering.
+- Long unwinding.
+- Put-call ratio.
+- Call OI concentration.
+- Put OI concentration.
+- Implied volatility.
+- Futures premium or discount.
+- Expiry-date risk.
+- Rollover data.
+
+Treat these signals as contextual evidence.
+
+For non-F&O stocks, use an appropriately reweighted scoring model.
+
+15. News and Corporate Event Analysis
+
+Monitor and analyse:
+- Quarterly results.
+- Annual results.
+- Earnings surprises.
+- Management guidance.
+- Major order wins.
+- Capacity expansion.
+- Mergers and acquisitions.
+- Business restructuring.
+- Corporate actions.
+- Dividends.
+- Stock splits.
+- Bonus issues.
+- Rights issues.
+- Buybacks.
+- Regulatory approvals.
+- Credit rating changes.
+- Government policy.
+- Sector-specific developments.
+- Promoter transactions.
+
+Build an upcoming event calendar covering the full expected holding period.
+
+Flag upcoming financial results and high-impact events.
+
+Classify each event as positive, negative, neutral or uncertain.
+
+Validate the original source, event date, announcement timestamp and relevance.
+
+Never generate fictional corporate news.
+
+16. Swing Trading Scoring Engine
+
+Implement the following configurable scoring model:
+
+Analysis category | Maximum score
+Price action and chart patterns | 20
+Trend and multi-timeframe alignment | 15
+Fundamental quality | 15
+Volume and delivery | 10
+Relative strength and sector rotation | 10
+Momentum indicators | 10
+Market regime and sentiment | 5
+Institutional and F&O activity | 5
+Risk-to-reward and trade structure | 5
+News and corporate event risk | 5
+Total | 100
+
+Classification:
+- 90–100: Excellent swing setup.
+- 80–89: Strong swing setup.
+- 70–79: Watchlist.
+- 60–69: Weak setup.
+- Below 60: Reject.
+
+Develop transparent and deterministic sub-scoring calculations.
+
+Display score contributions, deducted points, unavailable data and conflicting evidence.
+
+Mandatory risk and eligibility criteria must override the numerical score.
+
+Do not represent a score of 90 as a 90% probability of profit.
+
+17. Entry Price Calculation
+
+Calculate entry using:
+- Breakout level.
+- Breakout retest zone.
+- EMA support.
+- Fibonacci retracement.
+- Swing low.
+- Consolidation breakout.
+- Anchored VWAP.
+- Weekly and daily support zones.
+
+Support:
+- Immediate entry after confirmation.
+- Conditional entry above breakout price.
+- Pullback entry.
+- Configurable staggered entry.
+- Limit-order entry simulation.
+
+Reject stale opportunities where the current market price has moved significantly beyond the valid entry range.
+
+Set a signal-expiry date.
+
+18. Stop-Loss and Target Calculation
+
+Calculate stop-loss based on:
+- Recent swing low.
+- Breakout invalidation.
+- Weekly or daily support.
+- ATR-based volatility buffer.
+- Chart pattern failure.
+- Strategy-specific risk limits.
+
+Determine targets using:
+- Next major resistance.
+- Previous swing high.
+- Weekly resistance.
+- Fibonacci extensions.
+- Pattern measured moves.
+- Historical volatility.
+- Volume-profile levels.
+
+Calculate:
+
+Risk Per Share = Entry Price − Stop-loss
+
+Reward Per Share = Target Price − Entry Price
+
+Risk-to-Reward Ratio = Reward Per Share / Risk Per Share
+
+Prefer technically reachable targets with adequate risk-to-reward.
+
+Calculate gross and net expected returns after estimated transaction costs.
+
+Generate Target 1, Target 2 and Target 3 only when supported by valid technical levels.
+
+19. Expected Holding Period Estimation
+
+Estimate holding periods using:
+- Historical duration of comparable setups.
+- ATR.
+- Distance to target.
+- Volatility.
+- Trend strength.
+- Strategy-specific backtest performance.
+- Upcoming corporate events.
+
+Classify opportunities as:
+- 2–5 trading days.
+- 5–10 trading days.
+- 10–15 trading days.
+- 15–30 trading days.
+
+Do not claim exact target achievement dates without supporting evidence.
+
+Label holding-period estimates as uncertain and dependent on market behaviour.
+
+20. Position Sizing and Portfolio Risk
+
+Develop a position-size calculator containing:
+- Available trading capital.
+- Available cash.
+- User-defined risk per trade.
+- Entry price.
+- Stop-loss.
+- Target.
+- Overnight gap stress assumptions.
+- Estimated trading charges.
+- Slippage.
+- Maximum single-stock exposure.
+- Maximum sector exposure.
+- Existing positions.
+- Maximum portfolio drawdown.
+- Correlation between holdings.
+
+Calculate:
+
+Risk Budget = Trading Capital × User-Defined Risk Percentage
+
+Quantity = Floor(Risk Budget / Effective Risk Per Share)
+
+Effective risk per share must account for stop-loss distance, trading costs and an explicitly selected adverse gap scenario.
+
+Do not assume a stop-loss guarantees the exit price.
+
+Include configurable portfolio heat calculations based on the aggregate estimated risk of all open positions.
+
+Avoid highly concentrated and correlated positions.
+
+Do not use martingale position sizing or uncontrolled averaging down.
+
+21. Trailing Stop-Loss and Exit Management
+
+Implement:
+- ATR trailing stop.
+- Swing-low trailing stop.
+- 20 EMA trailing stop.
+- 50 EMA trailing stop.
+- Supertrend trailing stop.
+- Percentage trailing stop.
+- Break-even adjustment.
+- R-multiple trailing stop.
+- Partial profit booking.
+- Time-based exit.
+
+Generate exit alerts when:
+- Target is achieved.
+- Stop-loss is breached.
+- Trailing stop is breached.
+- Breakout fails.
+- Trend deteriorates.
+- Relative strength declines.
+- Major adverse news is published.
+- Portfolio risk exceeds limits.
+- Maximum holding period expires.
+
+Never automatically convert a failed swing trade into a long-term investment.
+
+22. Swing Trading Direction and Execution
+
+Use delivery-based long positions as the default swing trading instrument.
+
+Identify bearish setups for:
+- Existing-position exit warnings.
+- Avoidance signals.
+- Optional separately authorised futures or permitted securities borrowing strategies.
+
+Do not implement ordinary naked cash-equity short positions held overnight.
+
+For any separately enabled derivatives module, validate margin requirements, instrument eligibility, expiry, gap risk, settlement obligations and regulatory restrictions.
+
+Keep leveraged trading disabled by default.
+
+23. Automated Scanning Schedule
+
+Use Asia/Kolkata timezone and the official exchange trading calendar.
+
+Configure:
+- 9:00 AM: Review overnight news and existing positions.
+- 9:30 AM: Opening trend and gap assessment.
+- 11:00 AM: Momentum and breakout screening.
+- 1:00 PM: Mid-session analysis.
+- 3:00 PM: Pre-close opportunity screening.
+- After market close: Completed daily candle analysis.
+- After delivery report publication: Delivery confirmation.
+- Weekly close: Full weekly trend and sector rotation analysis.
+- Monthly close: Long-term trend reassessment.
+
+Allow manual scanning.
+
+Apply exchange holidays and special-session rules.
+
+End-of-day signals must be simulated using the next realistically available execution opportunity, not a price that was only known after the trading session ended.
+
+24. Swing Trading Dashboard
+
+Create a premium and responsive dashboard containing:
+- Top 5 short-duration swing opportunities.
+- Top 5 medium-duration swing opportunities.
+- Top 5 extended-duration swing opportunities.
+- Complete ranked stock screener.
+- Breakout scanner.
+- EMA pullback scanner.
+- Relative strength scanner.
+- 52-week high scanner.
+- VCP scanner.
+- Fundamental quality scanner.
+- Sector rotation heatmap.
+- Multi-timeframe candlestick charts.
+- Volume and delivery dashboard.
+- Fundamental analysis dashboard.
+- Institutional ownership dashboard.
+- Corporate event calendar.
+- Swing score breakdown.
+- Risk-to-reward calculator.
+- Position sizing calculator.
+- Active swing portfolio.
+- Trailing stop monitoring.
+- Historical performance.
+- Trading journal.
+
+Support desktop, tablet and mobile layouts with light and dark modes.
+
+Every chart, button, search field, filter and navigation feature must be functional.
+
+25. Final Recommendation Table
+
+Generate the following dynamic recommendation table:
+
+Rank | Stock | CMP | Strategy | Entry Range | T1 | T2 | T3 | SL | Expected Return | Holding Days | R:R | Technical Score | Fundamental Score | Swing Score | Risk | Status
+
+Support filters for:
+- Holding period.
+- Sector.
+- Market capitalisation.
+- Strategy.
+- Technical score.
+- Fundamental score.
+- Swing score.
+- Expected target return.
+- Risk-to-reward.
+- News risk.
+- Liquidity.
+
+Allow Excel, CSV and PDF export.
+
+If no stock qualifies, display "No qualified swing trading setup found."
+
+Never generate recommendations merely to populate the dashboard.
+
+26. Individual Stock Analysis Report
+
+Generate a comprehensive analysis explaining:
+- Why the stock was selected.
+- Current market regime.
+- Primary trend.
+- Higher-timeframe structure.
+- Detected chart pattern.
+- Fundamental quality.
+- Volume confirmation.
+- Delivery confirmation.
+- Relative strength.
+- Sector leadership.
+- Institutional activity.
+- News and risk events.
+- Conflicting indicators.
+- Entry calculations.
+- Target calculations.
+- Stop-loss calculations.
+- Estimated holding period.
+- Trade invalidation conditions.
+
+Include relevant charts and transparent scoring methodology.
+
+27. Historical Backtesting Engine
+
+Create an event-driven backtesting engine using at least 5–10 years of historical data where suitable and legally accessible.
+
+Test:
+- Each swing strategy independently.
+- Combined scoring strategies.
+- Different market regimes.
+- Different holding periods.
+- Different stock universes.
+- Different risk limits.
+- Different entry and exit conditions.
+- Different position-sizing methods.
+
+Backtesting must include:
+- Point-in-time fundamental data.
+- Actual publication dates of financial results.
+- Historical index membership.
+- Delisted stocks where available.
+- Corporate action adjustments.
+- Brokerage and statutory charges.
+- Delivery and DP charges where applicable.
+- Slippage.
+- Opening gaps.
+- Circuit restrictions.
+- Liquidity constraints.
+- Portfolio capital limits.
+- Concurrent positions.
+- Correlated sector exposures.
+- Conservative fill assumptions.
+
+Prevent:
+- Look-ahead bias.
+- Survivorship bias.
+- Data leakage.
+- Repainting indicators.
+- Overfitting.
+- Unrealistic execution assumptions.
+
+Implement walk-forward validation and independent out-of-sample testing.
+
+Generate:
+- Total trades.
+- Winning and losing trades.
+- Win rate.
+- Net returns.
+- CAGR.
+- Average holding period.
+- Average profit and loss.
+- Profit factor.
+- Expectancy.
+- Maximum drawdown.
+- Sharpe ratio.
+- Sortino ratio.
+- Calmar ratio.
+- Ulcer Index.
+- Maximum adverse excursion.
+- Maximum favourable excursion.
+- Worst overnight gap.
+- Strategy-wise performance.
+- Sector-wise performance.
+- Market-regime-wise performance.
+- Monthly and annual returns.
+- Capital utilisation.
+- Performance compared with Nifty benchmarks.
+
+Do not assume strategies are profitable until supported by realistic independent validation.
+
+28. Paper Trading and Portfolio Simulation
+
+Create a swing paper-trading simulator with:
+- Virtual capital.
+- Simulated stock purchases.
+- Active positions.
+- Portfolio exposure.
+- Portfolio profit and loss.
+- Partial exits.
+- Stop-loss.
+- Trailing stop-loss.
+- Overnight gap simulation.
+- Realistic transaction charges.
+- Trade journal.
+- Portfolio history.
+- Benchmark comparison.
+
+Use paper trading as the default mode.
+
+Do not instruct the simulator to execute orders at unavailable or unrealistic prices.
+
+29. Alerts and Notifications
+
+Send configurable alerts for:
+- New swing opportunity.
+- Score crossing threshold.
+- Price approaching entry range.
+- Confirmed breakout.
+- Successful retest.
+- Volume breakout.
+- Target achieved.
+- Stop-loss breached.
+- Trailing stop-loss update.
+- Trend reversal.
+- Important earnings announcements.
+- Corporate actions.
+- Significant negative news.
+- Sector rotation.
+- Maximum holding period expiry.
+- Portfolio risk breach.
+
+Support in-app alerts, email, Telegram and push notifications where available.
+
+Prevent duplicate notifications.
+
+30. Broker API Integration
+
+Reuse and extend existing Kotak Neo integration.
+
+Support authorised access to:
+- Live market prices.
+- Instrument master.
+- Positions and holdings.
+- Available capital.
+- Order status.
+- Trade history.
+- Delivery product eligibility.
+- Margin requirements.
+- Settlement information.
+
+Validate current official broker API documentation.
+
+Never invent API endpoints or unsupported features.
+
+Do not automatically place live orders unless the user explicitly enables and authorises a separately secured execution module.
+
+31. Database Architecture
+
+Extend the existing database with:
+- Fundamental financial records.
+- Historical valuation records.
+- Shareholding history.
+- Corporate events.
+- Fundamental scores.
+- Sector rotation records.
+- Relative strength history.
+- Swing strategies.
+- Swing chart patterns.
+- Swing signals.
+- Entry and target levels.
+- Swing scores.
+- Active swing portfolio.
+- Trailing stop history.
+- Paper trades.
+- Backtest results.
+- Portfolio risk records.
+- Trade journal.
+- Notifications.
+- Audit logs.
+
+Reuse existing BTST and intraday datasets wherever appropriate.
+
+Store point-in-time data with source and publication timestamps.
+
+32. AI Explanation Engine
+
+Separate deterministic quantitative calculations from generative AI explanations.
+
+The quantitative engine must calculate:
+- Indicators.
+- Financial ratios.
+- Relative strength.
+- Strategy confirmation.
+- Entry.
+- Targets.
+- Stop-loss.
+- Holding-period estimates.
+- Position size.
+- Risk-to-reward.
+- Swing score.
+
+The AI engine must only explain the validated numerical results and authentic news.
+
+Require the AI to present both favourable and unfavourable evidence.
+
+Never permit the AI to fabricate calculations, price levels, news or success rates.
+
+33. Security, Compliance and Testing
+
+Implement:
+- Secure API credential storage.
+- Authentication and authorisation.
+- Encryption.
+- Rate limiting.
+- Input validation.
+- Audit trails.
+- Data licensing checks.
+- Financial risk disclosures.
+- Regulatory compliance checks.
+- Unit testing.
+- Integration testing.
+- Indicator accuracy testing.
+- Financial ratio accuracy testing.
+- Pattern detection testing.
+- Portfolio risk testing.
+- Backtesting validation.
+- Responsive UI testing.
+- Error recovery testing.
+- Regression testing of BTST and intraday modules.
+
+Verify applicable SEBI, exchange and broker requirements before distributing public recommendations or enabling automated execution.
+
+Never claim guaranteed returns or guaranteed accuracy.
+
+34. Final Implementation Roadmap
+
+Complete the work in the following sequence:
+1. Audit the existing codebase.
+2. Prepare implementation architecture.
+3. Extend the database schema.
+4. Integrate historical market and fundamental data.
+5. Implement technical indicators.
+6. Implement fundamental quality scoring.
+7. Implement market regime detection.
+8. Implement sector rotation.
+9. Develop all swing strategy modules.
+10. Implement weighted swing scoring.
+11. Implement entry, target and stop-loss calculations.
+12. Implement holding-period estimation.
+13. Implement portfolio risk management.
+14. Develop backend APIs.
+15. Implement scheduled scanning.
+16. Create the frontend dashboard.
+17. Develop alerts and portfolio monitoring.
+18. Implement paper trading.
+19. Implement historical backtesting.
+20. Test and optimise the complete module.
+21. Resolve identified errors.
+22. Prepare deployment and configuration documentation.
+
+Do not develop only a UI prototype.
+
+Do not use hardcoded recommendations, fabricated fundamentals, fake live data or unrealistic return projections.
+
+If an API, historical dataset or required financial field is unavailable, clearly identify the dependency and disable affected calculations.
+
+Deliver a fully integrated, secure, maintainable, scalable and production-ready swing trading module, subject to successful testing, data availability and regulatory compliance.
+

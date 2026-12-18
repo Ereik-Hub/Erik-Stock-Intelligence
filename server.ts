@@ -61,7 +61,6 @@ import {
   analyzeSingleIntradayStock,
   fetchIntradayMarketOverview,
   generateIntradayAiExplanation,
-  getKotakNeoStatus,
   runIntradayUniverseScan,
 } from './server/intradayService.ts';
 import { evaluateBtstExitSignals } from './src/quant/btstEngine.ts';
@@ -80,6 +79,23 @@ import type {
   IntradayExitPositionInput,
   IntradayRiskInput,
 } from './src/shared/intradayTypes.ts';
+import {
+  analyzeSingleSwingStock,
+  fetchSwingBacktestCandles,
+  fetchSwingMarketContext,
+  generateSwingAiExplanation,
+  runSwingUniverseScan,
+} from './server/swingService.ts';
+import {
+  calculateSwingPositionRisk,
+  evaluateSwingExitSignals,
+  runSwingHistoricalBacktest,
+} from './src/quant/swingRiskAndBacktest.ts';
+import type {
+  SwingBacktestRequest,
+  SwingPositionInput,
+  SwingRiskCalculationInput,
+} from './src/shared/swingTypes.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -115,7 +131,6 @@ app.get('/api/docs', (_req, res) => {
       { method: 'POST', path: '/api/angel/logout', auth: 'Admin Bearer Token', description: 'Disconnect active Angel One SmartAPI session' },
       { method: 'POST', path: '/api/angel/scrip-refresh', auth: 'Admin Bearer Token', description: 'Reload NSE/BSE equity instrument map from Angel One Scrip Master' },
       { method: 'POST', path: '/api/ai/research', auth: 'Bearer Token', description: 'Authenticated AI stock research assistant constrained by deterministic metrics' },
-      { method: 'GET', path: '/api/kotak/status', auth: 'Public', description: 'Safe Kotak Neo API credential & adapter readiness status' },
       { method: 'GET', path: '/api/btst/sentiment', auth: 'Public', description: 'BTST India VIX, global cues, sector rotation, FII/DII & IST schedule' },
       { method: 'POST', path: '/api/btst/analyze', auth: 'Public', description: 'Single-stock 6-timeframe BTST analysis, 17 chart patterns & 9-category scoring' },
       { method: 'POST', path: '/api/btst/scan', auth: 'Public', description: 'Full-universe Nifty 500 & F&O BTST screener with custom thresholds' },
@@ -130,6 +145,13 @@ app.get('/api/docs', (_req, res) => {
       { method: 'POST', path: '/api/intraday/backtest', auth: 'Public', description: 'Event-driven intraday backtester with SL-first execution & strategy/time breakdowns' },
       { method: 'POST', path: '/api/intraday/exit-monitor', auth: 'Public', description: 'Active intraday trailing stop & MIS square-off deadline monitor' },
       { method: 'POST', path: '/api/intraday/ai-explain', auth: 'Bearer Token', description: 'Grounded Gemini intraday report & conflicting-indicator synthesis' },
+      { method: 'GET', path: '/api/swing/context', auth: 'Public', description: '10-class swing market regime, 5d/10d/20d/60d sector rotation, India VIX & 9-slot IST schedule' },
+      { method: 'POST', path: '/api/swing/analyze', auth: 'Public', description: '7-timeframe swing analysis, 14 strategies, 23 chart patterns, sector fundamentals & 10-category scoring' },
+      { method: 'POST', path: '/api/swing/scan', auth: 'Public', description: 'Full-universe swing scanner (2-5d, 5-15d, 15-30d) with strict delivery/liquidity/score gates' },
+      { method: 'POST', path: '/api/swing/risk', auth: 'Public', description: 'Overnight gap-stress swing position sizer, sector cap, portfolio heat & drawdown guard' },
+      { method: 'POST', path: '/api/swing/backtest', auth: 'Public', description: 'Event-driven walk-forward swing backtester (2y/5y/10y) with Indian delivery statutory charges' },
+      { method: 'POST', path: '/api/swing/exit-monitor', auth: 'Public', description: '10-method swing trailing stop & partial-booking exit alert monitor' },
+      { method: 'POST', path: '/api/swing/ai-explain', auth: 'Bearer Token', description: 'Grounded Gemini swing explainability report with bullish catalysts vs conflicting risks' },
     ],
   });
 });
@@ -622,11 +644,6 @@ app.post('/api/ai/research', requireAuth, async (req: AuthRequest, res) => {
   }
 });
 
-// --- Kotak Neo Safe Adapter Status ---
-app.get('/api/kotak/status', (_req, res) => {
-  res.json(getKotakNeoStatus());
-});
-
 // --- BTST Engine Routes ---
 app.get('/api/btst/sentiment', async (_req, res) => {
   try {
@@ -923,6 +940,144 @@ app.post('/api/intraday/ai-explain', requireAuth, async (req: AuthRequest, res) 
   } catch (err) {
     const status = err instanceof GeminiServiceError ? err.status : 502;
     res.status(status).json({ error: err instanceof Error ? err.message : 'Intraday AI explanation failed.' });
+  }
+});
+
+// --- Swing Trading Engine Routes ---
+app.get('/api/swing/context', async (_req, res) => {
+  try {
+    const data = await fetchSwingMarketContext();
+    res.json(data);
+  } catch (err) {
+    res.status(502).json({ error: err instanceof Error ? err.message : 'Failed to load swing market regime.' });
+  }
+});
+
+app.post('/api/swing/analyze', async (req, res) => {
+  try {
+    const symbol = await resolveSymbolInput(String(req.body?.symbol ?? 'RELIANCE.NS'));
+    if (!isValidSymbolFormat(symbol)) {
+      res.status(400).json({ error: 'Invalid NSE/BSE equity symbol.' });
+      return;
+    }
+    const result = await analyzeSingleSwingStock({
+      rawSymbol: symbol,
+      config: req.body?.config,
+      weights: req.body?.weights,
+      simulateStale: Boolean(req.body?.simulateStale),
+      includeAllTimeframes: req.body?.includeAllTimeframes !== false,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(502).json({ error: err instanceof Error ? err.message : 'Swing analysis failed.' });
+  }
+});
+
+app.post('/api/swing/scan', async (req, res) => {
+  try {
+    const data = await runSwingUniverseScan({
+      config: req.body?.config,
+      weights: req.body?.weights,
+      limit: Math.min(24, Math.max(8, Number(req.body?.limit ?? 18))),
+      offset: Math.max(0, Number(req.body?.offset ?? 0)),
+    });
+    res.json(data);
+  } catch (err) {
+    res.status(502).json({ error: err instanceof Error ? err.message : 'Swing universe scan failed.' });
+  }
+});
+
+app.post('/api/swing/risk', (req, res) => {
+  try {
+    const input = req.body as Partial<SwingRiskCalculationInput>;
+    const result = calculateSwingPositionRisk({
+      accountCapitalInr: Math.max(10_000, Number(input.accountCapitalInr ?? 500_000)),
+      availableCashInr: Math.max(0, Number(input.availableCashInr ?? input.accountCapitalInr ?? 500_000)),
+      riskPerTradePct: Math.min(5, Math.max(0.25, Number(input.riskPerTradePct ?? 1.0))),
+      entryPrice: Number(input.entryPrice ?? 0),
+      stopLossPrice: Number(input.stopLossPrice ?? 0),
+      targetPrice: Number(input.targetPrice ?? 0),
+      overnightGapStressPct: Math.min(20, Math.max(0, Number(input.overnightGapStressPct ?? 3.5))),
+      slippagePct: Math.min(2, Math.max(0, Number(input.slippagePct ?? 0.1))),
+      maxSingleStockPct: Math.min(50, Math.max(2, Number(input.maxSingleStockPct ?? 15))),
+      maxSectorExposurePct: Math.min(60, Math.max(5, Number(input.maxSectorExposurePct ?? 30))),
+      maxPortfolioHeatPct: Math.min(25, Math.max(1, Number(input.maxPortfolioHeatPct ?? 6))),
+      maxDrawdownGuardPct: Math.min(40, Math.max(2, Number(input.maxDrawdownGuardPct ?? 12))),
+      currentDrawdownPct: Math.max(0, Number(input.currentDrawdownPct ?? 0)),
+      existingSectorExposureInr: Math.max(0, Number(input.existingSectorExposureInr ?? 0)),
+      existingPortfolioRiskInr: Math.max(0, Number(input.existingPortfolioRiskInr ?? 0)),
+      correlatedHoldingsCount: Math.max(0, Math.floor(Number(input.correlatedHoldingsCount ?? 0))),
+      sector: typeof input.sector === 'string' ? input.sector : undefined,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid swing risk calculation inputs.' });
+  }
+});
+
+app.post('/api/swing/backtest', async (req, res) => {
+  try {
+    const body = req.body as Partial<SwingBacktestRequest>;
+    const symbol = await resolveSymbolInput(String(body.symbol ?? 'RELIANCE.NS'));
+    if (!isValidSymbolFormat(symbol)) {
+      res.status(400).json({ error: 'Invalid NSE/BSE equity symbol.' });
+      return;
+    }
+    const range: SwingBacktestRequest['range'] =
+      body.range === '2y' || body.range === '5y' || body.range === '10y' ? body.range : '5y';
+    const { stockCandles, niftyCandles } = await fetchSwingBacktestCandles(symbol, range);
+    const result = runSwingHistoricalBacktest(
+      stockCandles,
+      {
+        symbol,
+        strategy: body.strategy ?? 'COMBINED_SCORE',
+        range,
+        initialCapital: Math.max(25_000, Number(body.initialCapital ?? 500_000)),
+        riskPerTradePct: Math.min(5, Math.max(0.25, Number(body.riskPerTradePct ?? 1.0))),
+        slippageBps: Math.min(100, Math.max(0, Number(body.slippageBps ?? 10))),
+        stopLossAtrMult: Math.min(4, Math.max(0.8, Number(body.stopLossAtrMult ?? 1.65))),
+        targetRMultiple: Math.min(6, Math.max(1.2, Number(body.targetRMultiple ?? 2.5))),
+        maxHoldingDays: Math.min(45, Math.max(3, Math.floor(Number(body.maxHoldingDays ?? 20)))),
+        trailingMethod: body.trailingMethod ?? 'EMA20_TRAIL',
+        inSamplePct: Math.min(85, Math.max(50, Number(body.inSamplePct ?? 70))),
+      },
+      niftyCandles,
+    );
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Swing historical backtest failed.' });
+  }
+});
+
+app.post('/api/swing/exit-monitor', (req, res) => {
+  try {
+    const positions = Array.isArray(req.body?.positions)
+      ? (req.body.positions as SwingPositionInput[])
+      : [];
+    res.json({ items: evaluateSwingExitSignals(positions) });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Swing exit monitor failed.' });
+  }
+});
+
+app.post('/api/swing/ai-explain', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const symbol = await resolveSymbolInput(String(req.body?.symbol ?? 'RELIANCE.NS'));
+    if (!isValidSymbolFormat(symbol)) {
+      res.status(400).json({ error: 'Invalid NSE/BSE equity symbol.' });
+      return;
+    }
+    const setup = await analyzeSingleSwingStock({
+      rawSymbol: symbol,
+      config: req.body?.config,
+      weights: req.body?.weights,
+      includeAllTimeframes: true,
+    });
+    const explanation = await generateSwingAiExplanation(setup);
+    res.json({ uid: req.user?.uid, symbol, explanation });
+  } catch (err) {
+    const status = err instanceof GeminiServiceError ? err.status : 502;
+    res.status(status).json({ error: err instanceof Error ? err.message : 'Swing AI explanation failed.' });
   }
 });
 

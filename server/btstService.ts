@@ -62,10 +62,6 @@ async function safeFetchYahooRawQuote(symbol: string): Promise<{ price: number |
 
 export function getBtstProviderStatuses(): BtstProviderStatus[] {
   const angel = getAngelStatus();
-  const kotakConfigured = Boolean(
-    process.env.KOTAK_NEO_CONSUMER_KEY &&
-      process.env.KOTAK_NEO_ACCESS_TOKEN,
-  );
   return [
     {
       name: 'Angel One SmartAPI',
@@ -76,14 +72,6 @@ export function getBtstProviderStatuses(): BtstProviderStatus[] {
         : angel.configured
           ? 'Credentials configured — sign in on Angel One panel for live 5-level depth'
           : 'Configure ANGEL_* secrets in Settings > Secrets for live broker depth',
-    },
-    {
-      name: 'Kotak Neo API Adapter',
-      role: 'Optional Broker Order/BTST Margin Feed',
-      status: kotakConfigured ? 'READY' : 'UNCONFIGURED',
-      detail: kotakConfigured
-        ? 'Backend Kotak Neo token environment configured'
-        : 'Optional KOTAK_NEO_* secrets unset; running on Angel One + NSE/Yahoo market feeds',
     },
     {
       name: 'NSE / BSE & Exchange Feeds',

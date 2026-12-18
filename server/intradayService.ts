@@ -39,24 +39,6 @@ import { getHorizonScanCandidates, resolveSymbolInput } from './universeRegistry
 
 let cachedIntradayOverview: { data: IntradayMarketOverviewResponse; expiresAt: number } | null = null;
 
-export function getKotakNeoStatus() {
-  const configured = Boolean(
-    process.env.KOTAK_NEO_CONSUMER_KEY &&
-      process.env.KOTAK_NEO_CONSUMER_SECRET &&
-      process.env.KOTAK_NEO_ACCESS_TOKEN,
-  );
-  return {
-    provider: 'Kotak Neo API Adapter',
-    configured,
-    connected: false,
-    baseUrlConfigured: Boolean(process.env.KOTAK_NEO_BASE_URL),
-    mode: configured ? 'SERVER_CREDENTIALS_READY' : 'UNCONFIGURED',
-    note: configured
-      ? 'Backend Kotak Neo credentials present; MIS/NRML margin & order adapter ready for explicit session login.'
-      : 'Optional KOTAK_NEO_* environment secrets not set. Intraday engine runs cleanly on Angel One + NSE/Yahoo live feeds with paper execution.',
-  };
-}
-
 export async function fetchIntradayMarketOverview(
   config: Partial<IntradayScreenerConfig> = {},
 ): Promise<IntradayMarketOverviewResponse> {

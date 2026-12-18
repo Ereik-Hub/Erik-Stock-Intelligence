@@ -152,7 +152,7 @@ export const IntradayEngineView: React.FC<{
   const [simulateStale, setSimulateStale] = useState(false);
 
   const [overview, setOverview] = useState<IntradayMarketOverviewResponse | null>(null);
-  const [kotakStatus, setKotakStatus] = useState<{ mode: string; note: string } | null>(null);
+  const [angelFeedMode, setAngelFeedMode] = useState<string>('PAPER_DEFAULT');
   const [scanResult, setScanResult] = useState<IntradayScanResponse | null>(null);
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
@@ -274,12 +274,25 @@ export const IntradayEngineView: React.FC<{
 
   const loadMarketOverview = useCallback(async () => {
     try {
-      const [ovRes, kRes] = await Promise.all([
+      const [ovRes, angelRes] = await Promise.all([
         fetch('/api/intraday/sentiment'),
-        fetch('/api/kotak/status'),
+        fetch('/api/angel/status'),
       ]);
       if (ovRes.ok) setOverview((await ovRes.json()) as IntradayMarketOverviewResponse);
-      if (kRes.ok) setKotakStatus((await kRes.json()) as { mode: string; note: string });
+      if (angelRes.ok) {
+        const angelJson = (await angelRes.json()) as {
+          connected?: boolean;
+          configured?: boolean;
+          feedMode?: string;
+        };
+        setAngelFeedMode(
+          angelJson.connected
+            ? 'ANGEL_HYBRID_LIVE'
+            : angelJson.configured
+              ? 'ANGEL_READY'
+              : 'ANGEL_PAPER_FEED',
+        );
+      }
     } catch {
       // ignore
     }
@@ -780,7 +793,7 @@ export const IntradayEngineView: React.FC<{
             <div className="steep-surface p-3"><div className="text-[10px] text-[#777B86]">Breadth (A/D)</div><div className="font-mono-tabular font-medium mt-0.5">{overview.marketBreadth.advances}/{overview.marketBreadth.declines} (R {overview.marketBreadth.adRatio ?? '—'})</div></div>
             <div className="steep-surface p-3"><div className="text-[10px] text-[#777B86]">Strongest Sector</div><div className="font-medium text-emerald-600 dark:text-emerald-400 truncate mt-0.5">{overview.strongestSector ?? '—'}</div></div>
             <div className="steep-surface p-3"><div className="text-[10px] text-[#777B86]">Weakest Sector</div><div className="font-medium text-red-600 dark:text-red-400 truncate mt-0.5">{overview.weakestSector ?? '—'}</div></div>
-            <div className="steep-surface p-3"><div className="text-[10px] text-[#777B86]">Kotak / Broker</div><div className="font-medium truncate mt-0.5">{kotakStatus?.mode ?? 'PAPER_DEFAULT'}</div></div>
+            <div className="steep-surface p-3"><div className="text-[10px] text-[#777B86]">Angel SmartAPI</div><div className="font-medium truncate mt-0.5">{angelFeedMode}</div></div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-2 border-t border-[#E7E8EA] dark:border-white/[0.06]">
