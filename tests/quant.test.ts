@@ -21,6 +21,7 @@ import {
   normalizeAngelQuotePayload,
   parseAngelScripMaster,
 } from '../server/angelOne.ts';
+import { classifyHeadlineSentiment, parseRssXmlToItems } from '../server/newsFeed.ts';
 import {
   getHorizonScanCandidates,
   parseBseEquityList,
@@ -422,5 +423,35 @@ test('Full-universe Horizon candidate selector prioritizes leaders, filters exch
     assert.ok(page2.candidates.every((c) => !page1Syms.has(c.symbol)));
   }
 });
+
+test('Verified news RSS parser extracts publisher source, cleans HTML entities, and scores headline sentiment', () => {
+  const sampleXml = `<?xml version="1.0" encoding="UTF-8"?>
+  <rss><channel>
+    <item>
+      <title>ITC shares surge 4% on Q3 dividend &amp; growth update - Economic Times</title>
+      <link>https://economictimes.indiatimes.com/itc-q3</link>
+      <pubDate>Thu, 17 Dec 2026 09:00:00 GMT</pubDate>
+      <description>&lt;a href="https://economictimes.indiatimes.com/itc-q3"&gt;ITC shares surge 4% on Q3 dividend &amp;amp; growth update&lt;/a&gt; Economic Times</description>
+      <source url="https://economictimes.indiatimes.com">Economic Times</source>
+    </item>
+    <item>
+      <title>SEBI imposes penalty over disclosure delay</title>
+      <link>https://www.sebi.gov.in/order-1</link>
+      <pubDate>Thu, 17 Dec 2026 08:00:00 GMT</pubDate>
+      <description>Regulator announced an order regarding late exchange filing.</description>
+    </item>
+  </channel></rss>`;
+
+  const parsed = parseRssXmlToItems(sampleXml, 'Google News India', 10);
+  assert.equal(parsed.length, 2);
+  assert.equal(parsed[0].headline, 'ITC shares surge 4% on Q3 dividend & growth update');
+  assert.equal(parsed[0].sourceName, 'Economic Times');
+  assert.equal(parsed[0].sentiment, 'Positive');
+  assert.ok(parsed[0].summary.includes('Reported by Economic Times'));
+
+  assert.equal(parsed[1].sourceName, 'Google News India');
+  assert.equal(classifyHeadlineSentiment(parsed[1].headline), 'Negative');
+});
+
 
 

@@ -455,8 +455,22 @@ export const InstitutionalTrackerView: React.FC = () => {
   );
 };
 
+function formatNewsDate(raw: string): string {
+  const ts = Date.parse(raw);
+  if (!Number.isFinite(ts)) return raw;
+  return new Date(ts).toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 export const VerifiedNewsView: React.FC<{ activeTicker?: string }> = ({ activeTicker }) => {
-  const [topic, setTopic] = useState(activeTicker ? `${activeTicker} NSE BSE announcements` : 'NSE BSE RBI SEBI Indian equities');
+  const [topic, setTopic] = useState(
+    activeTicker ? `${activeTicker} NSE BSE announcements` : 'NSE BSE RBI SEBI Indian equities',
+  );
   const [items, setItems] = useState<VerifiedNewsItem[]>([]);
   const [citations, setCitations] = useState<CitationItem[]>([]);
   const [groundingNote, setGroundingNote] = useState<string | null>(null);
@@ -485,42 +499,74 @@ export const VerifiedNewsView: React.FC<{ activeTicker?: string }> = ({ activeTi
     runSearch(topic);
   }, []);
 
+  const quickTopics = [
+    ...(activeTicker ? [`${activeTicker} NSE BSE announcements`] : []),
+    'NSE BSE RBI SEBI Indian equities',
+    'RBI Monetary Policy & India Macro',
+    'SEBI Circulars & Exchange Filings',
+    'FII DII Institutional Flows India',
+  ];
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
-          Verified News & Sentiment Analysis
+          Verified News &amp; Sentiment Analysis
         </h1>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-          Real-time Search grounding across exchange filings, SEBI, RBI, and credible Indian financial publications
+          Real-time Search &amp; verified Indian financial feed coverage across exchange filings, SEBI, RBI, and business publications
         </p>
       </div>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          runSearch(topic);
-        }}
-        className="flex flex-col sm:flex-row gap-3"
-      >
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-            placeholder="Search ticker, sector, RBI policy, or SEBI circular..."
-            className="w-full pl-9 pr-4 py-2 text-sm border border-slate-200 dark:border-slate-700 rounded-md bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
-          />
-        </div>
-        <button
-          type="submit"
-          disabled={loading}
-          className="px-4 py-2 text-xs font-medium bg-blue-700 text-white rounded-md hover:bg-blue-800 disabled:opacity-50 whitespace-nowrap"
+      <div className="space-y-2.5">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            runSearch(topic);
+          }}
+          className="flex flex-col sm:flex-row gap-3"
         >
-          {loading ? 'Searching Sources...' : 'Search Verified News'}
-        </button>
-      </form>
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={topic}
+              onChange={(e) => setTopic(e.target.value)}
+              placeholder="Search ticker, sector, RBI policy, or SEBI circular..."
+              className="w-full pl-9 pr-4 py-2 text-sm border border-slate-200 dark:border-slate-700 rounded-md bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={loading}
+            className="px-4 py-2 text-xs font-medium bg-blue-700 text-white rounded-md hover:bg-blue-800 disabled:opacity-50 whitespace-nowrap"
+          >
+            {loading ? 'Searching Sources...' : 'Search Verified News'}
+          </button>
+        </form>
+
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="text-slate-500 dark:text-slate-400">Quick topics:</span>
+          {quickTopics.map((q) => (
+            <button
+              key={q}
+              type="button"
+              disabled={loading}
+              onClick={() => {
+                setTopic(q);
+                runSearch(q);
+              }}
+              className={`px-2.5 py-1 border rounded-md transition-colors whitespace-nowrap ${
+                topic === q
+                  ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-medium'
+                  : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+              }`}
+            >
+              {q}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {error && (
         <div className="p-4 border border-red-200 dark:border-red-900 rounded-lg bg-red-50/70 dark:bg-red-950/20 text-sm text-red-700 dark:text-red-400">
@@ -529,53 +575,64 @@ export const VerifiedNewsView: React.FC<{ activeTicker?: string }> = ({ activeTi
       )}
 
       {groundingNote && (
-        <div className="p-3.5 border border-amber-200 dark:border-amber-900 rounded-lg bg-amber-50/70 dark:bg-amber-950/20 text-xs text-amber-800 dark:text-amber-300">
+        <div className="p-3 border border-slate-200 dark:border-slate-800 rounded-lg bg-slate-50 dark:bg-slate-900/60 text-xs text-slate-600 dark:text-slate-300">
           {groundingNote}
         </div>
       )}
 
-      <div className="space-y-3">
-        {items.map((item, idx) => (
-          <div
-            key={idx}
-            className="border border-slate-200 dark:border-slate-800 rounded-lg p-5 bg-white dark:bg-slate-900 space-y-2"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-              <span>
-                {item.sourceName} · {item.publishedDate} · {item.impactHorizon}
-              </span>
-              <span
-                className={`font-medium ${
-                  item.sentiment === 'Positive'
-                    ? 'text-emerald-700 dark:text-emerald-400'
-                    : item.sentiment === 'Negative'
-                      ? 'text-red-700 dark:text-red-400'
-                      : 'text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                Sentiment: {item.sentiment}
-              </span>
+      {loading && items.length === 0 ? (
+        <div className="space-y-3">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="h-28 border border-slate-200 dark:border-slate-800 rounded-lg bg-white dark:bg-slate-900 animate-pulse"
+            />
+          ))}
+        </div>
+      ) : (
+        <div className={`space-y-3 ${loading ? 'opacity-60 transition-opacity' : ''}`}>
+          {items.map((item, idx) => (
+            <div
+              key={idx}
+              className="border border-slate-200 dark:border-slate-800 rounded-lg p-5 bg-white dark:bg-slate-900 space-y-2"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <span>
+                  {item.sourceName} · {formatNewsDate(item.publishedDate)} · {item.impactHorizon}
+                </span>
+                <span
+                  className={`font-medium ${
+                    item.sentiment === 'Positive'
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : item.sentiment === 'Negative'
+                        ? 'text-red-700 dark:text-red-400'
+                        : 'text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  Sentiment: {item.sentiment}
+                </span>
+              </div>
+              <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">{item.headline}</h3>
+              <p className="text-sm text-slate-600 dark:text-slate-300">{item.summary}</p>
+              {item.url && (
+                <a
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs text-blue-700 dark:text-blue-400 hover:underline"
+                >
+                  <span>Verify Source Article</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
             </div>
-            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">{item.headline}</h3>
-            <p className="text-sm text-slate-600 dark:text-slate-300">{item.summary}</p>
-            {item.url && (
-              <a
-                href={item.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs text-blue-700 dark:text-blue-400 hover:underline"
-              >
-                <span>Verify Source Article</span>
-                <ExternalLink className="w-3 h-3" />
-              </a>
-            )}
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {citations.length > 0 && (
         <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-4 bg-slate-50 dark:bg-slate-900/60 text-xs space-y-1.5">
-          <div className="font-medium text-slate-700 dark:text-slate-300">Search Grounding References</div>
+          <div className="font-medium text-slate-700 dark:text-slate-300">Verified Source References</div>
           <div className="flex flex-wrap gap-4">
             {citations.map((c, i) => (
               <a
