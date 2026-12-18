@@ -29,15 +29,15 @@ export const SteepEditorialOpening: React.FC<{
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 left-[8%] w-[460px] h-[300px] rounded-full blur-[90px] opacity-25 dark:opacity-[0.15] bg-[#14b8a6]"
+        className="pointer-events-none absolute -bottom-16 left-[8%] w-[420px] h-[180px] rounded-full blur-[75px] opacity-25 dark:opacity-[0.15] bg-[#14b8a6]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-20 left-1/2 -translate-x-1/2 w-[540px] h-[320px] rounded-full blur-[90px] opacity-20 dark:opacity-[0.22] bg-[#6d28d9]"
+        className="pointer-events-none absolute -bottom-14 left-1/2 -translate-x-1/2 w-[480px] h-[190px] rounded-full blur-[75px] opacity-20 dark:opacity-[0.22] bg-[#6d28d9]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-20 right-[12%] w-[420px] h-[260px] rounded-full blur-[95px] opacity-25 dark:opacity-0 bg-[#fbe1d1]"
+        className="pointer-events-none absolute -top-14 right-[12%] w-[360px] h-[160px] rounded-full blur-[80px] opacity-25 dark:opacity-0 bg-[#fbe1d1]"
       />
       {/* Fine Monochrome SVG Turbulence Texture */}
       <svg
@@ -50,35 +50,33 @@ export const SteepEditorialOpening: React.FC<{
         <rect width="100%" height="100%" filter="url(#steep-opening-grain)" />
       </svg>
 
-      <div className="relative max-w-[1200px] mx-auto px-6 sm:px-10 pt-12 pb-12 sm:pt-16 sm:pb-14 text-center">
-        <div className="max-w-[640px] mx-auto space-y-5">
-          <h1 className="steep-hero-title text-[40px] sm:text-[56px] lg:text-[68px] text-[#17191C] dark:text-[#E7E7E7]">
-            Trade clarity,
-            <br />
-            not dashboard noise.
+      <div className="relative max-w-[1200px] mx-auto px-6 sm:px-10 py-5 sm:py-6 text-center">
+        <div className="max-w-[760px] mx-auto space-y-2.5">
+          <h1 className="steep-hero-title text-[26px] sm:text-[32px] lg:text-[38px] text-[#17191C] dark:text-[#E7E7E7]">
+            Trade clarity, not dashboard noise.
           </h1>
-          <p className="text-[16px] sm:text-[19px] leading-[1.5] text-[#777B86] dark:text-[#898989] max-w-[520px] mx-auto">
+          <p className="text-[13px] sm:text-[14px] leading-[1.45] text-[#777B86] dark:text-[#898989] max-w-[600px] mx-auto">
             Deterministic NSE &amp; BSE equity intelligence across{' '}
             {indexedTotal > 0 ? indexedTotal.toLocaleString('en-IN') : '7,800+'} listed stocks,
             anchored in live tick streams and verifiable risk levels.
           </p>
 
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-4">
+          <div className="pt-1 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
               onClick={onExploreWorkspace}
-              className="steep-pill-primary h-11 px-6 text-[16px] font-normal"
+              className="steep-pill-primary h-8 px-4 text-xs font-medium"
             >
               <span>Enter Live Workspace</span>
             </button>
             <button
               type="button"
               onClick={onOpenActiveChart}
-              className="steep-pill-ghost h-11 px-6 text-[16px] font-normal"
+              className="steep-pill-ghost h-8 px-4 text-xs font-medium"
             >
-              <BarChart3 className="w-4 h-4" />
+              <BarChart3 className="w-3.5 h-3.5" />
               <span>Open {activeQuote?.ticker ?? 'RELIANCE'} Chart</span>
-              <ArrowRight className="w-4 h-4 opacity-70" />
+              <ArrowRight className="w-3.5 h-3.5 opacity-70" />
             </button>
           </div>
         </div>
@@ -206,54 +204,54 @@ export const SteepEditorialClosingAndDirectory: React.FC<{
   onOpenChart: () => void;
 }> = ({ onNavigateModule, onOpenChart }) => {
   return (
-    <div className="mt-16 border-t border-[#E7E8EA] dark:border-white/[0.05]">
+    <div className="mt-8 border-t border-[#E7E8EA] dark:border-white/[0.05]">
       {/* Spectral Architecture Chapter */}
-      <section className="max-w-[1200px] mx-auto px-6 sm:px-10 py-16">
-        <div className="steep-panel p-8 sm:p-14 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-6 space-y-4">
-            <h2 className="steep-chapter-title text-[34px] sm:text-[44px] text-[#17191C] dark:text-[#E7E7E7]">
+      <section className="max-w-[1200px] mx-auto px-6 sm:px-10 py-6 sm:py-8">
+        <div className="steep-panel p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <div className="lg:col-span-7 space-y-2.5">
+            <h2 className="steep-chapter-title text-[22px] sm:text-[26px] text-[#17191C] dark:text-[#E7E7E7]">
               Deterministic models, open to inspection.
             </h2>
-            <p className="text-[16px] leading-[1.6] text-[#777B86] dark:text-[#A0A0A0] max-w-[440px]">
+            <p className="text-[13px] leading-[1.45] text-[#777B86] dark:text-[#A0A0A0] max-w-[480px]">
               Every factor weight, entry level, and stop-loss boundary is computed directly from
               exchange candles and fundamentals with zero black-box score inflation.
             </p>
-            <div className="pt-2 flex flex-wrap items-center gap-3">
+            <div className="pt-0.5 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={() => onNavigateModule('governance')}
-                className="steep-pill-ghost h-11 px-5 text-[15px]"
+                className="steep-pill-ghost h-8 px-4 text-xs font-medium"
               >
                 <span>Inspect Factor Registry</span>
-                <ArrowRight className="w-4 h-4 opacity-70" />
+                <ArrowRight className="w-3.5 h-3.5 opacity-70" />
               </button>
             </div>
           </div>
 
-          <div className="lg:col-span-6 flex justify-center text-[#17191C] dark:text-[#E7E7E7]">
-            <SteepSpectralConstructionSvg />
+          <div className="lg:col-span-5 flex justify-center lg:justify-end text-[#17191C] dark:text-[#E7E7E7]">
+            <SteepSpectralConstructionSvg className="w-full max-w-[230px] h-auto" />
           </div>
 
-          <div className="lg:col-span-12 pt-8 border-t border-[#E7E8EA] dark:border-white/[0.06] grid grid-cols-2 lg:grid-cols-4 gap-6 text-xs">
-            <div className="space-y-1">
+          <div className="lg:col-span-12 pt-4 border-t border-[#E7E8EA] dark:border-white/[0.06] grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+            <div className="space-y-0.5">
               <div className="font-medium text-[#17191C] dark:text-[#E7E7E7]">6 Horizon Scanners</div>
               <p className="text-[#777B86] dark:text-[#898989]">
                 Intraday through Multibagger screening across 7,800+ equities.
               </p>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               <div className="font-medium text-[#17191C] dark:text-[#E7E7E7]">25+ Chart Studies</div>
               <p className="text-[#777B86] dark:text-[#898989]">
                 Flicker-free live 1m–1W bars, drawing tools, and Angel One depth.
               </p>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               <div className="font-medium text-[#17191C] dark:text-[#E7E7E7]">Walk-Forward Proofs</div>
               <p className="text-[#777B86] dark:text-[#898989]">
                 In-sample and out-of-sample testing with Indian STT &amp; slippage.
               </p>
             </div>
-            <div className="space-y-1">
+            <div className="space-y-0.5">
               <div className="font-medium text-[#17191C] dark:text-[#E7E7E7]">Verified Grounding</div>
               <p className="text-[#777B86] dark:text-[#898989]">
                 Live SEBI, RBI, FII/DII, and exchange disclosures with direct links.
