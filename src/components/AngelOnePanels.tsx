@@ -1,7 +1,15 @@
-import { CheckCircle2, KeyRound, Lock, RefreshCw, ShieldAlert, Unplug } from 'lucide-react';
-import React, { useState } from 'react';
+import { CheckCircle2, ExternalLink, KeyRound, Lock, RefreshCw, ShieldAlert, Unplug } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { parseJsonResponse } from '../lib/apiClient.ts';
 import { authFetch } from '../lib/firebase.ts';
 import type { AngelOneStatusSummary, MarketDepthSnapshot, UserRole } from '../shared/types.ts';
+
+function formatSyncRemaining(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return 'Expired';
+  const hrs = Math.floor(seconds / 3600);
+  const mins = Math.floor((seconds % 3600) / 60);
+  return `${hrs}h ${String(mins).padStart(2, '0')}m`;
+}
 
 const ANGEL_SECRET_VARS = [
   {
@@ -53,6 +61,18 @@ export const AngelOneConnectionPanel: React.FC<{
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [nowTickMs, setNowTickMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!status?.connected) return;
+    const id = window.setInterval(() => setNowTickMs(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, [status?.connected]);
+
+  const liveRemainingSec =
+    status?.connected && status.sessionExpiresAt
+      ? Math.max(0, Math.floor((new Date(status.sessionExpiresAt).getTime() - nowTickMs) / 1000))
+      : 0;
 
   const handleTotpConnect = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,16 +95,34 @@ export const AngelOneConnectionPanel: React.FC<{
         method: 'POST',
         body: JSON.stringify(cleaned ? { totp: cleaned } : {}),
       });
-      const json = await res.json();
+      const json = await parseJsonResponse<AngelOneStatusSummary & { error?: string }>(res);
       if (!res.ok) throw new Error(json.error || 'Angel One SmartAPI login failed.');
       onStatusUpdated(json as AngelOneStatusSummary);
       setTotp('');
       setActionSuccess(
-        'Angel One SmartAPI session activated. Live LTP, OHLCV overlay, and 5-level market depth are now enabled.',
+        'Angel One SmartAPI linked for the next 24 hours. Encrypted session sync and silent token renewal are active.',
       );
       onRefreshActiveStock?.();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Unable to connect Angel One SmartAPI session.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRenewSession = async () => {
+    setActionError(null);
+    setActionSuccess(null);
+    setSubmitting(true);
+    try {
+      const res = await authFetch('/api/angel/renew', { method: 'POST' });
+      const json = await parseJsonResponse<AngelOneStatusSummary & { error?: string }>(res);
+      if (!res.ok) throw new Error(json.error || 'Unable to renew Angel One SmartAPI session.');
+      onStatusUpdated(json as AngelOneStatusSummary);
+      setActionSuccess('Angel One SmartAPI token refreshed silently within the active 24-hour sync window.');
+      onRefreshActiveStock?.();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Session renewal failed.');
     } finally {
       setSubmitting(false);
     }
@@ -96,7 +134,7 @@ export const AngelOneConnectionPanel: React.FC<{
     setSubmitting(true);
     try {
       const res = await authFetch('/api/angel/logout', { method: 'POST' });
-      const json = await res.json();
+      const json = await parseJsonResponse<AngelOneStatusSummary & { error?: string }>(res);
       if (!res.ok) throw new Error(json.error || 'Failed to disconnect session.');
       onStatusUpdated(json as AngelOneStatusSummary);
       setActionSuccess('Angel One SmartAPI session disconnected. Platform reverted cleanly to Yahoo exchange feeds.');
@@ -113,9 +151,13 @@ export const AngelOneConnectionPanel: React.FC<{
     setSubmitting(true);
     try {
       const res = await authFetch('/api/angel/scrip-refresh', { method: 'POST' });
-      const json = await res.json();
+      const json = await parseJsonResponse<{
+        scripMasterCount?: number;
+        status?: AngelOneStatusSummary;
+        error?: string;
+      }>(res);
       if (!res.ok) throw new Error(json.error || 'Unable to refresh Scrip Master.');
-      if (json.status) onStatusUpdated(json.status as AngelOneStatusSummary);
+      if (json.status) onStatusUpdated(json.status);
       setActionSuccess(`Refreshed ${json.scripMasterCount ?? 0} NSE/BSE equity instruments from Angel One Scrip Master.`);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Scrip Master refresh failed.');
@@ -139,15 +181,26 @@ export const AngelOneConnectionPanel: React.FC<{
             Hybrid real-time NSE/BSE quotes &amp; 5-level market depth · Adjusted historical fallback · Server-isolated credentials
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onRefreshStatus}
-          disabled={loading}
-          className="steep-pill-ghost px-4 py-2 text-xs font-medium disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>Check Gateway Status</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <a
+            href="/admin.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="steep-pill-ghost px-4 py-2 text-xs font-medium"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>Open Admin Panel</span>
+          </a>
+          <button
+            type="button"
+            onClick={onRefreshStatus}
+            disabled={loading}
+            className="steep-pill-ghost px-4 py-2 text-xs font-medium disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Check Gateway Status</span>
+          </button>
+        </div>
       </div>
 
       {/* Connection Status Summary Strip */}
@@ -173,17 +226,19 @@ export const AngelOneConnectionPanel: React.FC<{
           </div>
         </div>
         <div className="steep-surface p-5">
-          <div className="text-xs text-[#777B86] dark:text-[#898989]">Broker Client / Session</div>
+          <div className="text-xs text-[#777B86] dark:text-[#898989]">Broker Client / Persistence</div>
           <div className="mt-2 text-sm font-medium font-mono-tabular text-[#17191C] dark:text-[#E7E7E7]">
-            {status?.maskedClientCode ? `${status.maskedClientCode}` : 'Not Linked'}
+            {status?.maskedClientCode
+              ? `${status.maskedClientCode} · ${status.persistenceMode === 'FIRESTORE_AND_TMP' ? 'Cloud + Enc' : status.persistenceMode === 'ENCRYPTED_TMP' ? 'Encrypted' : 'Memory'}`
+              : 'Not Linked'}
           </div>
         </div>
         <div className="steep-surface p-5">
-          <div className="text-xs text-[#777B86] dark:text-[#898989]">Scrip Master Map / Expiry</div>
+          <div className="text-xs text-[#777B86] dark:text-[#898989]">24-Hour Sync / Scrips</div>
           <div className="mt-2 text-sm font-medium font-mono-tabular text-[#17191C] dark:text-[#E7E7E7]">
             {status?.connected
-              ? `${status.scripMasterCount.toLocaleString('en-IN')} scrips · 05:00 IST`
-              : '05:00 IST Daily Reset'}
+              ? `${formatSyncRemaining(liveRemainingSec)} left · ${status.scripMasterCount.toLocaleString('en-IN')} scrips`
+              : '24h Encrypted Window Ready'}
           </div>
         </div>
       </div>
@@ -194,10 +249,10 @@ export const AngelOneConnectionPanel: React.FC<{
           <div className="flex items-center justify-between pb-3 border-b border-[#E7E8EA] dark:border-white/[0.05]">
             <h2 className="font-display text-lg font-normal text-[#17191C] dark:text-[#E7E7E7] flex items-center gap-2">
               <KeyRound className="w-4 h-4 text-[#777B86] dark:text-[#A0A0A0]" />
-              <span>Daily SmartAPI Session Activation</span>
+              <span>24-Hour SmartAPI Session Sync</span>
             </h2>
             <span className="text-xs text-[#777B86] dark:text-[#898989] font-mono-tabular">
-              {status?.connected ? 'Session Active' : 'Session Inactive'}
+              {status?.connected ? '24h Sync Active' : 'Session Inactive'}
             </span>
           </div>
 
@@ -258,20 +313,29 @@ export const AngelOneConnectionPanel: React.FC<{
             <div className="space-y-4 text-xs">
               <div className="p-4 border border-emerald-200 dark:border-emerald-500/25 rounded-[16px] bg-emerald-50/40 dark:bg-emerald-950/15 space-y-1.5 font-mono-tabular">
                 <div className="text-emerald-800 dark:text-emerald-300 font-sans font-medium">
-                  Live Angel One SmartAPI Session Running
+                  24-Hour Angel One SmartAPI Session Synchronized
                 </div>
                 <div className="text-[#777B86] dark:text-[#A0A0A0]">
-                  Connected At: {status.connectedAt ? new Date(status.connectedAt).toLocaleString('en-IN') : '—'}
+                  Linked At: {status.connectedAt ? new Date(status.connectedAt).toLocaleString('en-IN') : '—'}
                 </div>
                 <div className="text-[#777B86] dark:text-[#A0A0A0]">
-                  Expires: {status.sessionExpiresAt ? new Date(status.sessionExpiresAt).toLocaleString('en-IN') : '05:00 IST'}
+                  24h Window Ends: {status.sessionExpiresAt ? new Date(status.sessionExpiresAt).toLocaleString('en-IN') : '—'} ({formatSyncRemaining(liveRemainingSec)} left)
                 </div>
                 <div className="text-[#777B86] dark:text-[#A0A0A0]">
-                  Mapped NSE/BSE Instruments: {status.scripMasterCount.toLocaleString('en-IN')}
+                  Silent Auto-Renew: {status.autoRenewEnabled ? 'Enabled' : 'Manual TOTP'} · Renewals: {status.renewalCount ?? 0} · Scrips: {status.scripMasterCount.toLocaleString('en-IN')}
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleRenewSession}
+                  disabled={submitting}
+                  className="steep-pill-ghost px-4 py-2 text-xs font-medium disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${submitting ? 'animate-spin' : ''}`} />
+                  <span>Silent Renew Token</span>
+                </button>
                 <button
                   type="button"
                   onClick={handleRefreshScrips}

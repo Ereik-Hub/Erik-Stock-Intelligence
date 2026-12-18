@@ -19,6 +19,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { parseJsonResponse } from '../lib/apiClient.ts';
 import { authFetch } from '../lib/firebase.ts';
 import {
   DEFAULT_INTRADAY_SCREENER_CONFIG,
@@ -278,13 +279,15 @@ export const IntradayEngineView: React.FC<{
         fetch('/api/intraday/sentiment'),
         fetch('/api/angel/status'),
       ]);
-      if (ovRes.ok) setOverview((await ovRes.json()) as IntradayMarketOverviewResponse);
+      if (ovRes.ok) {
+        setOverview(await parseJsonResponse<IntradayMarketOverviewResponse>(ovRes));
+      }
       if (angelRes.ok) {
-        const angelJson = (await angelRes.json()) as {
+        const angelJson = await parseJsonResponse<{
           connected?: boolean;
           configured?: boolean;
           feedMode?: string;
-        };
+        }>(angelRes);
         setAngelFeedMode(
           angelJson.connected
             ? 'ANGEL_HYBRID_LIVE'
@@ -320,7 +323,7 @@ export const IntradayEngineView: React.FC<{
             riskPerTradePct,
           }),
         });
-        const data = (await res.json()) as IntradayScanResponse & { error?: string };
+        const data = await parseJsonResponse<IntradayScanResponse & { error?: string }>(res);
         if (!res.ok) throw new Error(data.error || 'Intraday scan failed.');
         setScanResult(data);
         data.items.slice(0, 3).forEach((row) => {
@@ -358,7 +361,7 @@ export const IntradayEngineView: React.FC<{
             riskPerTradePct,
           }),
         });
-        const data = (await res.json()) as IntradaySetupAnalysis & { error?: string };
+        const data = await parseJsonResponse<IntradaySetupAnalysis & { error?: string }>(res);
         if (!res.ok) throw new Error(data.error || 'Intraday analysis failed.');
         setSelectedSetup(data);
         setReplayIndex(Math.min(12, Math.max(4, Math.floor(data.intradayCandles.length * 0.4))));
@@ -433,7 +436,9 @@ export const IntradayEngineView: React.FC<{
             symbol: selectedSetup.symbol,
           }),
         });
-        if (res.ok && !cancelled) setRiskResult((await res.json()) as IntradayRiskResult);
+        if (res.ok && !cancelled) {
+          setRiskResult(await parseJsonResponse<IntradayRiskResult>(res));
+        }
       } catch {
         // ignore
       }
@@ -499,7 +504,7 @@ export const IntradayEngineView: React.FC<{
         }),
       });
       if (!res.ok) return;
-      const data = (await res.json()) as { items: IntradayExitMonitorResult[] };
+      const data = await parseJsonResponse<{ items: IntradayExitMonitorResult[] }>(res);
       setExitSignals(data.items);
       data.items
         .filter((x) => x.action !== 'HOLD')
@@ -602,7 +607,7 @@ export const IntradayEngineView: React.FC<{
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ symbol: selectedSetup.symbol, config, weights }),
       });
-      const data = (await res.json()) as { explanation?: IntradayAiExplanation; error?: string };
+      const data = await parseJsonResponse<{ explanation?: IntradayAiExplanation; error?: string }>(res);
       if (!res.ok || !data.explanation) throw new Error(data.error || 'AI explanation failed.');
       setAiExplain(data.explanation);
     } catch (err) {
@@ -632,7 +637,7 @@ export const IntradayEngineView: React.FC<{
           trailingMethod: config.trailingMethod,
         }),
       });
-      const data = (await res.json()) as IntradayBacktestResult & { error?: string };
+      const data = await parseJsonResponse<IntradayBacktestResult & { error?: string }>(res);
       if (!res.ok) throw new Error(data.error || 'Intraday backtest failed.');
       setBtResult(data);
     } catch (err) {

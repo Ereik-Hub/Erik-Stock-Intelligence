@@ -3,7 +3,6 @@ import express from 'express';
 import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { createServer as createViteServer } from 'vite';
 import { requireAdmin, requireAuth, type AuthRequest } from './server/authMiddleware.ts';
 import {
   GeminiServiceError,
@@ -15,9 +14,20 @@ import {
   AngelServiceError,
   disconnectAngelSession,
   getAngelStatus,
+  getAngelStatusAsync,
   loginAngelWithTotp,
   refreshAngelScripMaster,
+  renewAngelSession,
 } from './server/angelOne.ts';
+import {
+  clearAllServerCaches,
+  getAdminDiagnostics,
+  getEffectiveScoringModels,
+  getScoringModelForHorizon,
+  isAllowedAdminOrigin,
+  resetCustomScoringModels,
+  saveCustomScoringModel,
+} from './server/adminService.ts';
 import {
   fetchChartCandles,
   fetchFullStockBundle,
@@ -103,6 +113,22 @@ const __dirname = path.dirname(__filename);
 const app = express();
 app.use(express.json({ limit: '1mb' }));
 
+// Explicit origin allowlist for standalone admin.html deployments (no wildcard CORS)
+app.use('/api', (req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && isAllowedAdminOrigin(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  }
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
+  next();
+});
+
 // --- Public Health & API Docs ---
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
@@ -157,8 +183,13 @@ app.get('/api/docs', (_req, res) => {
 });
 
 // --- Angel One SmartAPI Live Feed Status & Admin Session Controls ---
-app.get('/api/angel/status', (_req, res) => {
-  res.json(getAngelStatus());
+app.get('/api/angel/status', async (_req, res) => {
+  try {
+    const status = await getAngelStatusAsync();
+    res.json(status);
+  } catch (err) {
+    res.json(getAngelStatus());
+  }
 });
 
 app.post('/api/angel/login', requireAuth, requireAdmin, async (req, res) => {
@@ -174,6 +205,17 @@ app.post('/api/angel/login', requireAuth, requireAdmin, async (req, res) => {
   }
 });
 
+app.post('/api/angel/renew', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    const status = await renewAngelSession();
+    res.json(status);
+  } catch (err) {
+    const status = err instanceof AngelServiceError ? err.status : 502;
+    const message = err instanceof Error ? err.message : 'Unable to renew Angel One SmartAPI session.';
+    res.status(status).json({ error: message });
+  }
+});
+
 app.post('/api/angel/logout', requireAuth, requireAdmin, async (_req, res) => {
   const status = await disconnectAngelSession();
   res.json(status);
@@ -182,12 +224,60 @@ app.post('/api/angel/logout', requireAuth, requireAdmin, async (_req, res) => {
 app.post('/api/angel/scrip-refresh', requireAuth, requireAdmin, async (_req, res) => {
   try {
     const count = await refreshAngelScripMaster();
-    res.json({ scripMasterCount: count, status: getAngelStatus() });
+    res.json({ scripMasterCount: count, status: await getAngelStatusAsync() });
   } catch (err) {
     const status = err instanceof AngelServiceError ? err.status : 502;
     const message = err instanceof Error ? err.message : 'Unable to refresh Angel One Scrip Master.';
     res.status(status).json({ error: message });
   }
+});
+
+// --- Standalone Admin Operations Panel Endpoints ---
+app.get('/api/admin/diagnostics', requireAuth, requireAdmin, async (_req, res) => {
+  try {
+    const diagnostics = await getAdminDiagnostics();
+    res.json(diagnostics);
+  } catch (err) {
+    res.status(502).json({
+      error: err instanceof Error ? err.message : 'Failed to collect admin diagnostics.',
+    });
+  }
+});
+
+app.post('/api/admin/cache-clear', requireAuth, requireAdmin, (_req, res) => {
+  res.json(clearAllServerCaches());
+});
+
+app.get('/api/admin/scoring-models', async (_req, res) => {
+  try {
+    const models = await getEffectiveScoringModels();
+    res.json({ models });
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Unable to load scoring models.' });
+  }
+});
+
+app.post('/api/admin/scoring-models', requireAuth, requireAdmin, async (req: AuthRequest, res) => {
+  try {
+    const horizon = String(req.body?.horizon ?? '') as HorizonId;
+    const weights = req.body?.weights as Record<string, number>;
+    const updatedBy = req.user?.email || req.user?.uid || 'admin';
+    const models = await saveCustomScoringModel({
+      horizon,
+      maxStalenessSec: req.body?.maxStalenessSec,
+      minCandles: req.body?.minCandles,
+      weights,
+      updatedBy,
+    });
+    res.json({ models });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid scoring model payload.' });
+  }
+});
+
+app.post('/api/admin/scoring-models/reset', requireAuth, requireAdmin, async (_req, res) => {
+  const models = await resetCustomScoringModels();
+  res.json({ models });
 });
 
 // --- Market Overview & Universal NSE/BSE Search ---
@@ -305,13 +395,15 @@ app.post('/api/analysis/horizon', async (req, res) => {
         ? bundle.intradayCandles
         : bundle.candles;
 
+    const effectiveOverride = await getScoringModelForHorizon(horizon, modelOverride);
+
     const report = scoreStockHorizon({
       horizon,
       quote: bundle.quote,
       candles: candlesForHorizon,
       technicals: bundle.technicals,
       fundamentals: bundle.fundamentals,
-      modelOverride,
+      modelOverride: effectiveOverride,
       gateOverride: { simulateStaleReject },
     });
 
@@ -369,6 +461,8 @@ app.post('/api/horizons/scan', async (req, res) => {
         limit,
       });
 
+    const effectiveModel = await getScoringModelForHorizon(horizon);
+
     // Evaluate with bounded concurrency (6 at a time) for reliable real-time performance
     const evaluatedRows: HorizonScanSetupRow[] = [];
     const concurrency = 6;
@@ -388,6 +482,7 @@ app.post('/api/horizons/scan', async (req, res) => {
             candles: candlesForHorizon,
             technicals: bundle.technicals,
             fundamentals: bundle.fundamentals,
+            modelOverride: effectiveModel,
           });
           return buildHorizonScanRow(report, bundle.quote.sector || item.sector);
         }),
@@ -504,7 +599,7 @@ app.post('/api/screener/run', async (req, res) => {
       scannedCount: allRows.length,
       matchedCount: filtered.length,
       items: filtered,
-      models: DEFAULT_SCORING_MODELS,
+      models: await getEffectiveScoringModels(),
       evaluatedAt: new Date().toISOString(),
     });
   } catch (err) {
@@ -1081,12 +1176,29 @@ app.post('/api/swing/ai-explain', requireAuth, async (req: AuthRequest, res) => 
   }
 });
 
-// --- Vite / Static SPA Mount ---
+// --- Guarantee JSON error/404 responses on /api/* ---
+app.use('/api', (_req, res) => {
+  res.status(404).json({ error: 'API endpoint not found.' });
+});
+
+app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (req.path.startsWith('/api')) {
+    res.status(500).json({ error: err instanceof Error ? err.message : 'Internal server error.' });
+    return;
+  }
+  next(err);
+});
+
+export { app };
+export default app;
+
+// --- Vite / Static SPA Mount (Skipped on Vercel Serverless) ---
 async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';
   const httpServer = http.createServer(app);
 
   if (!isProd) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
@@ -1105,11 +1217,13 @@ async function startServer() {
     });
   }
 
-  const port = 3000;
+  const port = Number(process.env.PORT || 3000);
   httpServer.listen(port, '0.0.0.0', () => {
     console.log(`ERIK Stock Intelligence server listening on http://0.0.0.0:${port}`);
     ensureUniverseLoaded().catch(() => {});
   });
 }
 
-startServer();
+if (!process.env.VERCEL && !process.env.VERCEL_ENV) {
+  startServer();
+}

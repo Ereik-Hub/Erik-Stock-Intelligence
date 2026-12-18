@@ -4,6 +4,7 @@ import { ComprehensiveChart } from '../components/ComprehensiveChart.tsx';
 import { MarketDepthPanel } from '../components/AngelOnePanels.tsx';
 import { HorizonScannerPanel, type HorizonScannerFilters } from '../components/HorizonScannerPanel.tsx';
 import { ResearchReportPanel } from '../components/ResearchReportPanel.tsx';
+import { parseJsonResponse } from '../lib/apiClient.ts';
 import { authFetch } from '../lib/firebase.ts';
 import type {
   Candle,
@@ -443,7 +444,12 @@ export const StockScreenerView: React.FC<{
           minSwingScore: Number(minSwingScore || 0),
         }),
       });
-      const json = await res.json();
+      const json = await parseJsonResponse<{
+        items?: ScreenerResultRow[];
+        scannedCount?: number;
+        totalIndexed?: number;
+        error?: string;
+      }>(res);
       if (!res.ok) throw new Error(json.error || 'Screener failed.');
       setResults(json.items ?? []);
       setScannedCount(json.scannedCount ?? 0);
@@ -649,7 +655,17 @@ export const AiResearchAssistantView: React.FC<{
         method: 'POST',
         body: JSON.stringify({ symbol: activeSymbol, horizon, question }),
       });
-      const json = await res.json();
+      const json = await parseJsonResponse<{
+        horizonReport: HorizonResearchReport;
+        aiSynthesis: {
+          answer: string;
+          catalysts: string[];
+          keyRisks: string[];
+          citations: CitationItem[];
+          generatedAt: string;
+        };
+        error?: string;
+      }>(res);
       if (!res.ok) throw new Error(json.error || 'AI research query failed.');
       setResponse(json);
     } catch (err) {

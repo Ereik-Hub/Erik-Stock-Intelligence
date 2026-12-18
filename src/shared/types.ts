@@ -461,9 +461,36 @@ export interface AngelOneStatusSummary {
   maskedClientCode: string | null;
   connectedAt: string | null;
   sessionExpiresAt: string | null;
+  remainingSyncSeconds?: number;
+  autoRenewEnabled?: boolean;
+  lastRenewedAt?: string | null;
+  renewalCount?: number;
+  persistenceMode?: 'FIRESTORE_AND_TMP' | 'ENCRYPTED_TMP' | 'MEMORY_ONLY';
   scripMasterCount: number;
   feedMode: 'ANGEL_HYBRID' | 'YAHOO_FALLBACK';
   lastError: string | null;
+}
+
+export interface AdminDiagnosticsSummary {
+  timestamp: string;
+  angel: AngelOneStatusSummary;
+  universe: {
+    totalIndexed: number;
+    nseCount: number;
+    bseCount: number;
+  };
+  cache: {
+    marketCacheEntries: number;
+    angelQuoteCacheEntries: number;
+    scripMasterAgeMinutes: number | null;
+  };
+  environment: {
+    adminEmail: string;
+    geminiConfigured: boolean;
+    firebaseAdminDbConfigured: boolean;
+    allowedAdminOrigins: string[];
+    runtimeMode: 'vercel-serverless' | 'node-server';
+  };
 }
 
 export type ChartInterval = '1m' | '5m' | '15m' | '30m' | '1h' | '1d' | '1wk';

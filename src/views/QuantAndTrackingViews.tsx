@@ -1,6 +1,7 @@
 import { AlertTriangle, BarChart2, Bell, Bookmark, CheckCircle2, Play, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { EquityCurveChart } from '../components/Charts.tsx';
+import { parseJsonResponse } from '../lib/apiClient.ts';
 import {
   addPortfolioPosition,
   closePortfolioPosition,
@@ -81,9 +82,9 @@ export const BacktestingView: React.FC<{
           takeProfitPct,
         }),
       });
-      const json = await res.json();
+      const json = await parseJsonResponse<BacktestResult & { error?: string }>(res);
       if (!res.ok) throw new Error(json.error || 'Backtest failed.');
-      setResult(json as BacktestResult);
+      setResult(json);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Backtest execution failed.');
     } finally {
@@ -358,8 +359,12 @@ export const RiskSizingView: React.FC<{
         winRateAssumptionPct: winRate,
       }),
     });
-    const json = await res.json();
-    setCalc(json as RiskCalculationResult);
+    try {
+      const json = await parseJsonResponse<RiskCalculationResult & { error?: string }>(res);
+      if (res.ok) setCalc(json);
+    } catch {
+      // keep previous calc on transient failure
+    }
   };
 
   useEffect(() => {
@@ -974,7 +979,7 @@ export const GovernanceAndDocsView: React.FC<{
 
   useEffect(() => {
     fetch('/api/docs')
-      .then((r) => r.json())
+      .then((r) => parseJsonResponse<{ endpoints?: Array<{ method: string; path: string; auth: string; description: string }> }>(r))
       .then((j) => setDocs(j.endpoints ?? []))
       .catch(() => {});
 

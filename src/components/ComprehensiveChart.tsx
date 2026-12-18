@@ -32,6 +32,7 @@ import {
   type UTCTimestamp,
 } from 'lightweight-charts';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { parseJsonResponse } from '../lib/apiClient.ts';
 import {
   applyAdjustedCloseRatio,
   computeADX,
@@ -308,7 +309,7 @@ export const ComprehensiveChart: React.FC<ComprehensiveChartProps> = ({
         const res = await fetch(
           `/api/stocks/${encodeURIComponent(symbol)}/chart?interval=${encodeURIComponent(interval)}`,
         );
-        const json = (await res.json()) as ChartCandlesResponse & { error?: string };
+        const json = await parseJsonResponse<ChartCandlesResponse & { error?: string }>(res);
         if (!res.ok) throw new Error(json.error || `Failed to load chart for ${symbol}`);
 
         const adjusted =

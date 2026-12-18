@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ERIK Admin — Angel One 24h Sync & Operations Console</title>
+  <meta
+    name="description"
+    content="Standalone administrative operations console for ERIK Stock Intelligence: 24-hour Angel One SmartAPI TOTP sync, Scrip Master refresh, cache hygiene, and scoring model governance."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg-canvas: #ffffff;
+      --bg-surface: #f8fafc;
+      --bg-subtle: #f1f5f9;
+      --border-hairline: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent-solid: #0f172a;
+      --accent-solid-fg: #ffffff;
+      --green: #16a34a;
+      --green-bg: rgba(22, 163, 74, 0.08);
+      --green-border: rgba(22, 163, 74, 0.25);
+      --amber: #d97706;
+      --amber-bg: rgba(217, 119, 6, 0.08);
+      --amber-border: rgba(217, 119, 6, 0.25);
+      --crimson: #dc2626;
+      --crimson-bg: rgba(220, 38, 38, 0.08);
+      --crimson-border: rgba(220, 38, 38, 0.25);
+    }
+
+    html.dark {
+      --bg-canvas: #0f172a;
+      --bg-surface: #1e293b;
+      --bg-subtle: #162032;
+      --border-hairline: rgba(148, 163, 184, 0.18);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent-solid: #f8fafc;
+      --accent-solid-fg: #0f172a;
+      --green: #4ade80;
+      --green-bg: rgba(74, 222, 128, 0.1);
+      --green-border: rgba(74, 222, 128, 0.28);
+      --amber: #fbbf24;
+      --amber-bg: rgba(251, 191, 36, 0.1);
+      --amber-border: rgba(251, 191, 36, 0.28);
+      --crimson: #f87171;
+      --crimson-bg: rgba(248, 113, 113, 0.1);
+      --crimson-border: rgba(248, 113, 113, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.55;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      margin: 0;
+    }
+
+    .font-mono-tab {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* Single-row 3-zone Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background-color: var(--bg-canvas);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+    }
+
+    .brand-wordmark {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .top-nav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      overflow-x: auto;
+    }
+
+    .top-nav-link {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 4px 0;
+      border-bottom: 1.5px solid transparent;
+      transition: color 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+      background: none;
+      border-left: 0;
+      border-right: 0;
+      border-top: 0;
+      cursor: pointer;
+    }
+
+    .top-nav-link:hover,
+    .top-nav-link[data-active='true'] {
+      color: var(--text-primary);
+      border-bottom-color: var(--text-primary);
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 18px;
+      min-height: 40px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      background-color: var(--accent-solid);
+      color: var(--accent-solid-fg);
+      border: 1px solid transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: opacity 160ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      opacity: 0.9;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 16px;
+      min-height: 40px;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: var(--bg-subtle);
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-danger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 16px;
+      min-height: 40px;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      background-color: var(--crimson-bg);
+      color: var(--crimson);
+      border: 1px solid var(--crimson-border);
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: opacity 160ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      opacity: 0.85;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--text-primary);
+      outline-offset: 2px;
+    }
+
+    /* Workspace Canvas: Sidebar + Main */
+    .workspace {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      gap: 28px;
+      align-items: start;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 84px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .sidebar-section-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .rail-btn {
+      width: 100%;
+      text-align: left;
+      padding: 9px 12px;
+      min-height: 40px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1), color 150ms;
+    }
+
+    .rail-btn:hover {
+      background-color: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .rail-btn[data-active='true'] {
+      background-color: var(--bg-canvas);
+      border-color: var(--border-hairline);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .main-viewport {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      min-width: 0;
+    }
+
+    .panel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-hairline);
+      margin-bottom: 20px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .kpi-cell {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .kpi-value {
+      margin-top: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .meta-line {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-text-nominal {
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    .status-text-warn {
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .status-text-error {
+      color: var(--crimson);
+      font-weight: 600;
+    }
+
+    .banner {
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      border: 1px solid var(--border-hairline);
+    }
+
+    .banner-success {
+      background-color: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green);
+    }
+
+    .banner-warn {
+      background-color: var(--amber-bg);
+      border-color: var(--amber-border);
+      color: var(--amber);
+    }
+
+    .banner-error {
+      background-color: var(--crimson-bg);
+      border-color: var(--crimson-border);
+      color: var(--crimson);
+    }
+
+    .input-field {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      background-color: var(--bg-canvas);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th {
+      text-align: left;
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-hairline);
+      background-color: var(--bg-surface);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+      height: 40px;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background-color: var(--bg-subtle);
+    }
+
+    .num-col {
+      text-align: right;
+    }
+
+    .segmented {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 4px;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+    }
+
+    .seg-btn {
+      padding: 6px 12px;
+      min-height: 34px;
+      font-size: 12px;
+      font-weight: 500;
+      font-family: inherit;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .seg-btn[data-active='true'] {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .skeleton-line {
+      height: 16px;
+      border-radius: 4px;
+      background-color: var(--bg-subtle);
+    }
+
+    @media (max-width: 1024px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        position: static;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .topbar-inner {
+        padding: 12px 16px;
+        gap: 16px;
+      }
+      .top-nav {
+        display: none;
+      }
+      .workspace {
+        padding: 16px;
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Single-Row 3-Zone Top Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand-wordmark">ERIK Admin</a>
+
+      <nav class="top-nav" aria-label="Admin sections">
+        <button type="button" class="top-nav-link" data-section-nav="angel" data-active="true">Angel One Sync</button>
+        <button type="button" class="top-nav-link" data-section-nav="health">Feed &amp; Cache</button>
+        <button type="button" class="top-nav-link" data-section-nav="weights">Scoring Weights</button>
+        <button type="button" class="top-nav-link" data-section-nav="github">GitHub Export</button>
+      </nav>
+
+      <button type="button" id="downloadAdminBtn" class="btn-primary">
+        Download admin.html
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Operations Rail -->
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-section-title">Operations</div>
+        <button type="button" class="rail-btn" data-section-nav="angel" data-active="true">
+          <span>Angel One 24h Sync</span>
+          <span id="railAngelState" class="font-mono-tab" style="font-size: 12px;">—</span>
+        </button>
+        <button type="button" class="rail-btn" data-section-nav="health">
+          <span>Feed Health &amp; Cache</span>
+          <span id="railCacheState" class="font-mono-tab" style="font-size: 12px;">—</span>
+        </button>
+        <button type="button" class="rail-btn" data-section-nav="weights">
+          <span>Scoring Weights</span>
+          <span class="font-mono-tab" style="font-size: 12px;">6</span>
+        </button>
+        <button type="button" class="rail-btn" data-section-nav="github">
+          <span>Separate Repo Guide</span>
+          <span class="font-mono-tab" style="font-size: 12px;">HTML</span>
+        </button>
+      </div>
+
+      <div style="border-top: 1px solid var(--border-hairline); padding-top: 16px;">
+        <div class="sidebar-section-title">Admin Session</div>
+        <div id="authUserDisplay" style="font-size: 13px; color: var(--text-secondary); margin-bottom: 10px; word-break: break-word;">
+          Not signed in
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <button type="button" id="signInBtn" class="btn-primary" style="width: 100%;">Sign In with Google</button>
+          <button type="button" id="signOutBtn" class="btn-secondary hidden" style="width: 100%;">Sign Out</button>
+        </div>
+      </div>
+
+      <div style="border-top: 1px solid var(--border-hairline); padding-top: 16px;">
+        <div class="sidebar-section-title">Target Backend API URL</div>
+        <input
+          id="apiBaseInput"
+          type="url"
+          class="input-field font-mono-tab"
+          placeholder="https://your-app.vercel.app"
+          aria-label="Backend API base URL"
+        />
+        <div style="display: flex; gap: 8px; margin-top: 8px;">
+          <button type="button" id="applyApiBaseBtn" class="btn-secondary" style="flex: 1;">Connect</button>
+          <button type="button" id="resetApiBaseBtn" class="btn-secondary">Same Origin</button>
+        </div>
+        <div id="apiBaseHint" class="meta-line" style="margin-top: 8px;"></div>
+      </div>
+
+      <div style="border-top: 1px solid var(--border-hairline); padding-top: 16px; display: flex; align-items: center; justify-content: space-between;">
+        <span style="font-size: 13px; color: var(--text-secondary);">Appearance</span>
+        <button type="button" id="themeToggleBtn" class="btn-secondary">Dark Mode</button>
+      </div>
+    </aside>
+
+    <!-- Main Viewport -->
+    <div class="main-viewport">
+      <!-- Feedback & Global Notices -->
+      <div id="globalNotice" class="banner hidden" role="status" aria-live="polite"></div>
+
+      <!-- KPI Summary Strip -->
+      <section class="kpi-grid" aria-label="Gateway telemetry summary">
+        <div class="kpi-cell">
+          <div class="kpi-label">Feed Mode</div>
+          <div id="kpiFeedMode" class="kpi-value">Checking...</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">24h Sync Remaining</div>
+          <div id="kpiCountdown" class="kpi-value font-mono-tab">—</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">Mapped Equity Scrips</div>
+          <div id="kpiScripCount" class="kpi-value font-mono-tab">—</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label">Session Persistence</div>
+          <div id="kpiPersistence" class="kpi-value font-mono-tab">—</div>
+        </div>
+      </section>
+
+      <!-- SECTION 1: ANGEL ONE SMARTAPI 24H SYNC -->
+      <section id="section-angel" class="panel">
+        <div class="panel-header">
+          <div>
+            <h1 style="font-size: 20px; font-weight: 600;">Angel One SmartAPI 24-Hour Session Sync</h1>
+            <div class="meta-line" style="margin-top: 6px;">
+              <span>Encrypted AES-256-GCM storage</span>
+              <span aria-hidden="true">·</span>
+              <span>Silent token renewal</span>
+              <span aria-hidden="true">·</span>
+              <span>Zero secrets in browser</span>
+            </div>
+          </div>
+          <button type="button" id="refreshStatusBtn" class="btn-secondary">Refresh Status</button>
+        </div>
+
+        <div class="grid-2">
+          <!-- Session Control Column -->
+          <div>
+            <h2 style="font-size: 15px; font-weight: 600; margin-bottom: 12px;">Link or Manage 24-Hour Session</h2>
+            <p id="angelStateCopy" style="font-size: 13px; color: var(--text-secondary); margin: 0 0 16px 0;">
+              Loading Angel One gateway status...
+            </p>
+
+            <div id="angelConnectedMeta" class="hidden" style="margin-bottom: 16px;">
+              <div class="table-wrap">
+                <table>
+                  <tbody>
+                    <tr>
+                      <td style="color: var(--text-muted);">Broker Client</td>
+                      <td id="metaClientCode" class="font-mono-tab num-col">—</td>
+                    </tr>
+                    <tr>
+                      <td style="color: var(--text-muted);">Linked At</td>
+                      <td id="metaConnectedAt" class="font-mono-tab num-col">—</td>
+                    </tr>
+                    <tr>
+                      <td style="color: var(--text-muted);">24h Window Expires</td>
+                      <td id="metaExpiresAt" class="font-mono-tab num-col">—</td>
+                    </tr>
+                    <tr>
+                      <td style="color: var(--text-muted);">Silent Renewals</td>
+                      <td id="metaRenewals" class="font-mono-tab num-col">0</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px;">
+                <button type="button" id="angelRenewBtn" class="btn-secondary">Silent Renew Now</button>
+                <button type="button" id="angelScripBtn" class="btn-secondary">Reload Scrip Master</button>
+                <button type="button" id="angelDisconnectBtn" class="btn-danger">Disconnect 24h Sync</button>
+              </div>
+            </div>
+
+            <form id="angelLoginForm" style="display: flex; flex-direction: column; gap: 12px;">
+              <label for="totpInput" style="font-size: 13px; font-weight: 500; color: var(--text-secondary);">
+                6-Digit Authenticator TOTP (leave blank if ANGEL_TOTP_SECRET is configured)
+              </label>
+              <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                <input
+                  id="totpInput"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="6"
+                  placeholder="6-digit TOTP"
+                  class="input-field font-mono-tab"
+                  style="max-width: 210px; letter-spacing: 0.14em;"
+                />
+                <button type="submit" id="angelConnectBtn" class="btn-primary">
+                  Link Angel One for 24h
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Secret Readiness Column -->
+          <div>
+            <h2 style="font-size: 15px; font-weight: 600; margin-bottom: 12px;">Server Secret Readiness</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Variable</th>
+                    <th>Role</th>
+                    <th class="num-col">State</th>
+                  </tr>
+                </thead>
+                <tbody id="secretsTableBody">
+                  <tr><td colspan="3"><div class="skeleton-line"></div></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: FEED HEALTH, UNIVERSE & CACHE -->
+      <section id="section-health" class="panel hidden">
+        <div class="panel-header">
+          <div>
+            <h1 style="font-size: 20px; font-weight: 600;">Feed Health, Scrip Master &amp; Cache Hygiene</h1>
+            <div class="meta-line" style="margin-top: 6px;">
+              <span>NSE/BSE equity registry</span>
+              <span aria-hidden="true">·</span>
+              <span>In-memory quote cache</span>
+              <span aria-hidden="true">·</span>
+              <span>Runtime environment</span>
+            </div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+            <button type="button" id="refreshDiagBtn" class="btn-secondary">Run Diagnostics</button>
+            <button type="button" id="clearCacheBtn" class="btn-primary">Clear Server Caches</button>
+          </div>
+        </div>
+
+        <div id="diagAuthNotice" class="banner banner-warn hidden" style="margin-bottom: 16px;">
+          Sign in with your Google Administrator account to view live server diagnostics and clear caches.
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <h2 style="font-size: 15px; font-weight: 600; margin-bottom: 12px;">Universe &amp; Cache Telemetry</h2>
+            <div class="table-wrap">
+              <table>
+                <tbody id="diagMetricsBody">
+                  <tr><td style="color: var(--text-muted);">NSE Indexed Stocks</td><td id="diagNseCount" class="font-mono-tab num-col">—</td></tr>
+                  <tr><td style="color: var(--text-muted);">BSE Indexed Stocks</td><td id="diagBseCount" class="font-mono-tab num-col">—</td></tr>
+                  <tr><td style="color: var(--text-muted);">Total Indian Equities</td><td id="diagTotalStocks" class="font-mono-tab num-col">—</td></tr>
+                  <tr><td style="color: var(--text-muted);">Market Data Cache Entries</td><td id="diagMarketCache" class="font-mono-tab num-col">—</td></tr>
+                  <tr><td style="color: var(--text-muted);">Angel Quote Cache Entries</td><td id="diagAngelCache" class="font-mono-tab num-col">—</td></tr>
+                  <tr><td style="color: var(--text-muted);">Scrip Master Age</td><td id="diagScripAge" class="font-mono-tab num-col">—</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <h2 style="font-size: 15px; font-weight: 600; margin-bottom: 12px;">Runtime &amp; Integration Environment</h2>
+            <div class="table-wrap">
+              <table>
+                <tbody id="diagEnvBody">
+                  <tr><td style="color: var(--text-muted);">Platform Admin Email</td><td id="diagAdminEmail" class="font-mono-tab num-col">—</td></tr>
+                  <tr><td style="color: var(--text-muted);">Runtime Architecture</td><td id="diagRuntime" class="font-mono-tab num-col">—</td></tr>
+                  <tr><td style="color: var(--text-muted);">Gemini Grounding Key</td><td id="diagGemini" class="font-mono-tab num-col">—</td></tr>
+                  <tr><td style="color: var(--text-muted);">Firestore Admin Persistence</td><td id="diagFirestoreDb" class="font-mono-tab num-col">—</td></tr>
+                  <tr><td style="color: var(--text-muted);">Allowed Admin Origins</td><td id="diagOrigins" class="font-mono-tab num-col">—</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div style="margin-top: 16px; display: flex; flex-wrap: wrap; gap: 10px;">
+              <button type="button" id="healthScripRefreshBtn" class="btn-secondary">Reload NSE/BSE Scrip Master</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: SCORING WEIGHTS & THRESHOLDS -->
+      <section id="section-weights" class="panel hidden">
+        <div class="panel-header">
+          <div>
+            <h1 style="font-size: 20px; font-weight: 600;">Horizon Scoring Weights &amp; Compliance Thresholds</h1>
+            <div class="meta-line" style="margin-top: 6px;">
+              <span>Deterministic factor weights</span>
+              <span aria-hidden="true">·</span>
+              <span>Stale-data gate limits</span>
+              <span aria-hidden="true">·</span>
+              <span>Must total 100%</span>
+            </div>
+          </div>
+          <button type="button" id="resetWeightsBtn" class="btn-secondary">Reset All to Defaults</button>
+        </div>
+
+        <div id="horizonTabs" class="segmented" style="margin-bottom: 20px;" role="tablist" aria-label="Select trading horizon"></div>
+
+        <div id="weightsEditorArea" style="display: flex; flex-direction: column; gap: 18px;">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
+            <div>
+              <h2 id="activeModelTitle" style="font-size: 16px; font-weight: 600;">—</h2>
+              <div id="activeModelWindow" class="meta-line" style="margin-top: 4px;">—</div>
+            </div>
+            <div id="weightSumDisplay" class="font-mono-tab" style="font-size: 14px; font-weight: 600;">
+              Total: 100%
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Factor Key</th>
+                  <th class="num-col" style="width: 160px;">Weight (%)</th>
+                </tr>
+              </thead>
+              <tbody id="weightsTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="maxStalenessInput" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px;">
+                Max Stale Gate Window (seconds)
+              </label>
+              <input id="maxStalenessInput" type="number" min="60" max="604800" class="input-field font-mono-tab" />
+            </div>
+            <div>
+              <label for="minCandlesInput" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px;">
+                Minimum Historical Candles Required
+              </label>
+              <input id="minCandlesInput" type="number" min="5" max="1000" class="input-field font-mono-tab" />
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; gap: 12px;">
+            <button type="button" id="saveWeightsBtn" class="btn-primary">Save Horizon Model</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: GITHUB REPO EXPORT GUIDE -->
+      <section id="section-github" class="panel hidden">
+        <div class="panel-header">
+          <div>
+            <h1 style="font-size: 20px; font-weight: 600;">Separate GitHub Repository &amp; Deployment Setup</h1>
+            <div class="meta-line" style="margin-top: 6px;">
+              <span>Zero build step required</span>
+              <span aria-hidden="true">·</span>
+              <span>Single portable HTML file</span>
+            </div>
+          </div>
+          <button type="button" id="downloadAdminSecondaryBtn" class="btn-primary">Download Standalone admin.html</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Step</th>
+                <th>Action</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="font-mono-tab">01</td>
+                <td style="font-weight: 600;">Export Standalone HTML</td>
+                <td>Click <strong>Download admin.html</strong> to save this exact single-file panel locally with zero embedded broker secrets.</td>
+              </tr>
+              <tr>
+                <td class="font-mono-tab">02</td>
+                <td style="font-weight: 600;">Push to Separate GitHub Repo</td>
+                <td>Commit the file as <span class="font-mono-tab">index.html</span> or <span class="font-mono-tab">admin.html</span> in your dedicated admin GitHub repository and enable GitHub Pages or Vercel static hosting.</td>
+              </tr>
+              <tr>
+                <td class="font-mono-tab">03</td>
+                <td style="font-weight: 600;">Authorize External Origin</td>
+                <td>Add your separate admin origin URL to <span class="font-mono-tab">ALLOWED_ADMIN_ORIGINS</span> in your main ERIK backend environment variables, and under Firebase Console → Authentication → Authorized domains.</td>
+              </tr>
+              <tr>
+                <td class="font-mono-tab">04</td>
+                <td style="font-weight: 600;">Point to Live Backend</td>
+                <td>Paste your main Vercel or Cloud Run app URL in the <strong>Target Backend API URL</strong> input in the left sidebar (or append <span class="font-mono-tab">?api=https://your-app.vercel.app</span>).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module">
+    import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged,
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+
+    // Public Firebase web configuration (identical to client app config; zero private secrets)
+    const FIREBASE_CONFIG = {
+      projectId: 'gen-lang-client-0423504871',
+      appId: '1:641518012419:web:f7576fd4710ee0382e2636',
+      apiKey: 'AIzaSyD4_jpNEgMotc9fGTh-jLA7YiDlZ7gxlrA',
+      authDomain: 'gen-lang-client-0423504871.firebaseapp.com',
+      storageBucket: 'gen-lang-client-0423504871.firebasestorage.app',
+      messagingSenderId: '641518012419',
+    };
+
+    const fbApp = getApps().length ? getApp() : initializeApp(FIREBASE_CONFIG);
+    const auth = getAuth(fbApp);
+    const provider = new GoogleAuthProvider();
+
+    const params = new URLSearchParams(window.location.search);
+    let apiBaseUrl = (params.get('api') || window.location.origin).replace(/\/+$/, '');
+    let activeUser = null;
+    let currentStatus = null;
+    let scoringModels = [];
+    let selectedHorizon = 'btst';
+    let currentSection = 'angel';
+
+    const SECRET_ROWS = [
+      { key: 'ANGEL_API_KEY', role: 'SmartAPI App Key', optional: false },
+      { key: 'ANGEL_CLIENT_CODE', role: 'Broker Client ID', optional: false },
+      { key: 'ANGEL_PIN', role: 'Trading MPIN', optional: false },
+      { key: 'ANGEL_TOTP_SECRET', role: 'Base32 Silent Auto-TOTP', optional: true },
+    ];
+
+    const $ = (id) => document.getElementById(id);
+
+    // Safe JSON parser that diagnoses HTML SPA rewrites cleanly
+    async function parseApiJson(res) {
+      const text = await res.text();
+      const trimmed = text.trim();
+      if (!trimmed) {
+        if (!res.ok) throw new Error(`HTTP ${res.status} (${res.statusText || 'empty body'})`);
+        return {};
+      }
+      if (trimmed.startsWith('<!DOCTYPE') || trimmed.startsWith('<!doctype') || trimmed.startsWith('<html') || trimmed.startsWith('<')) {
+        throw new Error(`API returned HTML instead of JSON (HTTP ${res.status}). Check Target Backend API URL or Vercel /api rewrite.`);
+      }
+      try {
+        return JSON.parse(trimmed);
+      } catch {
+        throw new Error(`Invalid JSON payload from API (HTTP ${res.status}).`);
+      }
+    }
+
+    async function apiRequest(path, options = {}, requireAdminAuth = false) {
+      const headers = new Headers(options.headers || {});
+      if (options.body && !headers.has('Content-Type')) {
+        headers.set('Content-Type', 'application/json');
+      }
+      if (requireAdminAuth) {
+        await auth.authStateReady();
+        if (!auth.currentUser) {
+          throw new Error('Sign in with your Google Administrator account first.');
+        }
+        const token = await auth.currentUser.getIdToken();
+        headers.set('Authorization', `Bearer ${token}`);
+      }
+      const res = await fetch(`${apiBaseUrl}${path}`, { ...options, headers });
+      const data = await parseApiJson(res);
+      if (!res.ok) {
+        throw new Error(data.error || `Request failed with HTTP ${res.status}`);
+      }
+      return data;
+    }
+
+    function showNotice(message, kind = 'success') {
+      const el = $('globalNotice');
+      el.className = `banner ${kind === 'error' ? 'banner-error' : kind === 'warn' ? 'banner-warn' : 'banner-success'}`;
+      el.textContent = message;
+      el.classList.remove('hidden');
+    }
+
+    function clearNotice() {
+      $('globalNotice').classList.add('hidden');
+    }
+
+    function formatCountdown(isoDate) {
+      if (!isoDate) return '—';
+      const diffSec = Math.max(0, Math.floor((new Date(isoDate).getTime() - Date.now()) / 1000));
+      if (diffSec <= 0) return 'Expired';
+      const h = Math.floor(diffSec / 3600);
+      const m = Math.floor((diffSec % 3600) / 60);
+      const s = diffSec % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function switchSection(section) {
+      currentSection = section;
+      ['angel', 'health', 'weights', 'github'].forEach((name) => {
+        const panel = $(`section-${name}`);
+        if (panel) panel.classList.toggle('hidden', name !== section);
+      });
+      document.querySelectorAll('[data-section-nav]').forEach((btn) => {
+        btn.setAttribute('data-active', btn.getAttribute('data-section-nav') === section ? 'true' : 'false');
+      });
+      if (section === 'health' && activeUser) void loadDiagnostics();
+      if (section === 'weights' && scoringModels.length === 0) void loadScoringModels();
+    }
+
+    function renderAngelStatus(status) {
+      currentStatus = status;
+      $('kpiFeedMode').textContent = status.connected ? 'Angel Hybrid Live' : 'Yahoo Fallback';
+      $('kpiFeedMode').className = `kpi-value ${status.connected ? 'status-text-nominal' : 'status-text-warn'}`;
+      $('kpiCountdown').textContent = status.connected ? formatCountdown(status.sessionExpiresAt) : 'Inactive';
+      $('kpiScripCount').textContent = (status.scripMasterCount || 0).toLocaleString('en-IN');
+      $('kpiPersistence').textContent =
+        status.persistenceMode === 'FIRESTORE_AND_TMP'
+          ? 'Cloud + Enc'
+          : status.persistenceMode === 'ENCRYPTED_TMP'
+            ? 'Encrypted Cache'
+            : 'Memory Only';
+      $('railAngelState').textContent = status.connected ? '24h On' : 'Off';
+
+      if (status.connected) {
+        $('angelStateCopy').textContent =
+          'Angel One SmartAPI is synchronized for 24 hours. All scanners and charts automatically receive live quotes and order depth without additional TOTP prompts.';
+        $('angelConnectedMeta').classList.remove('hidden');
+        $('angelLoginForm').classList.add('hidden');
+        $('metaClientCode').textContent = status.maskedClientCode || '—';
+        $('metaConnectedAt').textContent = status.connectedAt
+          ? new Date(status.connectedAt).toLocaleString('en-IN')
+          : '—';
+        $('metaExpiresAt').textContent = status.sessionExpiresAt
+          ? new Date(status.sessionExpiresAt).toLocaleString('en-IN')
+          : '—';
+        $('metaRenewals').textContent = String(status.renewalCount ?? 0);
+      } else {
+        $('angelStateCopy').textContent = status.autoTotpConfigured
+          ? 'ANGEL_TOTP_SECRET is configured on the server. Click Link Angel One for 24h directly, or enter a 6-digit TOTP code.'
+          : 'Enter your 6-digit authenticator TOTP code below to activate a 24-hour synchronized SmartAPI session.';
+        $('angelConnectedMeta').classList.add('hidden');
+        $('angelLoginForm').classList.remove('hidden');
+        $('angelConnectBtn').disabled = !status.configured;
+      }
+
+      if (status.lastError) {
+        showNotice(`Gateway notice: ${status.lastError}`, 'warn');
+      }
+
+      const tbody = $('secretsTableBody');
+      tbody.replaceChildren();
+      for (const row of SECRET_ROWS) {
+        const ok = Array.isArray(status.configuredKeys) && status.configuredKeys.includes(row.key);
+        const tr = document.createElement('tr');
+        const tdKey = document.createElement('td');
+        tdKey.className = 'font-mono-tab';
+        tdKey.textContent = row.key;
+        const tdRole = document.createElement('td');
+        tdRole.style.color = 'var(--text-secondary)';
+        tdRole.textContent = row.role;
+        const tdState = document.createElement('td');
+        tdState.className = `num-col ${ok ? 'status-text-nominal' : row.optional ? '' : 'status-text-warn'}`;
+        tdState.textContent = ok ? 'Configured' : row.optional ? 'Optional' : 'Missing';
+        tr.append(tdKey, tdRole, tdState);
+        tbody.appendChild(tr);
+      }
+    }
+
+    async function refreshAngelStatus() {
+      try {
+        const status = await apiRequest('/api/angel/status');
+        renderAngelStatus(status);
+      } catch (err) {
+        showNotice(err instanceof Error ? err.message : 'Unable to reach Angel One status endpoint.', 'error');
+      }
+    }
+
+    async function loadDiagnostics() {
+      if (!activeUser) {
+        $('diagAuthNotice').classList.remove('hidden');
+        return;
+      }
+      $('diagAuthNotice').classList.add('hidden');
+      try {
+        const diag = await apiRequest('/api/admin/diagnostics', {}, true);
+        $('diagNseCount').textContent = (diag.universe?.nseCount ?? 0).toLocaleString('en-IN');
+        $('diagBseCount').textContent = (diag.universe?.bseCount ?? 0).toLocaleString('en-IN');
+        $('diagTotalStocks').textContent = (diag.universe?.totalIndexed ?? 0).toLocaleString('en-IN');
+        $('diagMarketCache').textContent = String(diag.cache?.marketCacheEntries ?? 0);
+        $('diagAngelCache').textContent = String(diag.cache?.angelQuoteCacheEntries ?? 0);
+        $('diagScripAge').textContent =
+          diag.cache?.scripMasterAgeMinutes != null ? `${diag.cache.scripMasterAgeMinutes} min` : 'Not loaded';
+        $('diagAdminEmail').textContent = diag.environment?.adminEmail || '—';
+        $('diagRuntime').textContent = diag.environment?.runtimeMode || '—';
+        $('diagGemini').textContent = diag.environment?.geminiConfigured ? 'Configured' : 'Missing';
+        $('diagFirestoreDb').textContent = diag.environment?.firebaseAdminDbConfigured ? 'Connected' : 'Tmp Fallback';
+        $('diagOrigins').textContent = String((diag.environment?.allowedAdminOrigins || []).length) + ' configured';
+        $('railCacheState').textContent = String((diag.cache?.marketCacheEntries ?? 0) + (diag.cache?.angelQuoteCacheEntries ?? 0));
+        if (diag.angel) renderAngelStatus(diag.angel);
+      } catch (err) {
+        showNotice(err instanceof Error ? err.message : 'Failed to load server diagnostics.', 'error');
+      }
+    }
+
+    function renderScoringEditor() {
+      const tabsEl = $('horizonTabs');
+      tabsEl.replaceChildren();
+      for (const m of scoringModels) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'seg-btn';
+        btn.textContent = m.horizon.replace('_', ' ');
+        btn.setAttribute('data-active', m.horizon === selectedHorizon ? 'true' : 'false');
+        btn.addEventListener('click', () => {
+          selectedHorizon = m.horizon;
+          renderScoringEditor();
+        });
+        tabsEl.appendChild(btn);
+      }
+
+      const active = scoringModels.find((m) => m.horizon === selectedHorizon) || scoringModels[0];
+      if (!active) return;
+      selectedHorizon = active.horizon;
+      $('activeModelTitle').textContent = `${active.label} (v${active.version})`;
+      $('activeModelWindow').textContent = `${active.holdingWindow} · Min ${active.minCandles} candles`;
+      $('maxStalenessInput').value = String(active.maxStalenessSec);
+      $('minCandlesInput').value = String(active.minCandles);
+
+      const tbody = $('weightsTableBody');
+      tbody.replaceChildren();
+
+      const updateSumDisplay = () => {
+        const inputs = tbody.querySelectorAll('input[data-weight-key]');
+        let sum = 0;
+        inputs.forEach((inp) => {
+          sum += Number(inp.value || 0);
+        });
+        const sumEl = $('weightSumDisplay');
+        sumEl.textContent = `Total: ${sum}%`;
+        sumEl.className = `font-mono-tab ${sum === 100 ? 'status-text-nominal' : 'status-text-error'}`;
+        $('saveWeightsBtn').disabled = sum !== 100;
+      };
+
+      for (const [key, val] of Object.entries(active.weights)) {
+        const tr = document.createElement('tr');
+        const tdLabel = document.createElement('td');
+        tdLabel.textContent = key;
+        const tdVal = document.createElement('td');
+        tdVal.className = 'num-col';
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.min = '0';
+        input.max = '100';
+        input.value = String(val);
+        input.className = 'input-field font-mono-tab';
+        input.style.textAlign = 'right';
+        input.setAttribute('data-weight-key', key);
+        input.addEventListener('input', updateSumDisplay);
+        tdVal.appendChild(input);
+        tr.append(tdLabel, tdVal);
+        tbody.appendChild(tr);
+      }
+      updateSumDisplay();
+    }
+
+    async function loadScoringModels() {
+      try {
+        const data = await apiRequest('/api/admin/scoring-models');
+        scoringModels = Array.isArray(data.models) ? data.models : [];
+        renderScoringEditor();
+      } catch (err) {
+        showNotice(err instanceof Error ? err.message : 'Unable to load scoring models.', 'error');
+      }
+    }
+
+    async function downloadStandaloneAdminHtml() {
+      try {
+        let htmlContent = '';
+        if (window.location.protocol.startsWith('http')) {
+          const res = await fetch(window.location.pathname || '/admin.html');
+          if (res.ok) htmlContent = await res.text();
+        }
+        if (!htmlContent) {
+          htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        }
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'admin.html';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showNotice('Downloaded standalone admin.html ready for your separate GitHub repository.', 'success');
+      } catch (err) {
+        showNotice(err instanceof Error ? err.message : 'Failed to export admin.html.', 'error');
+      }
+    }
+
+    // Event bindings
+    document.querySelectorAll('[data-section-nav]').forEach((btn) => {
+      btn.addEventListener('click', () => switchSection(btn.getAttribute('data-section-nav')));
+    });
+
+    $('downloadAdminBtn').addEventListener('click', () => void downloadStandaloneAdminHtml());
+    $('downloadAdminSecondaryBtn').addEventListener('click', () => void downloadStandaloneAdminHtml());
+
+    $('apiBaseInput').value = apiBaseUrl;
+    $('apiBaseHint').textContent = `Connected to: ${apiBaseUrl}`;
+
+    $('applyApiBaseBtn').addEventListener('click', () => {
+      const next = $('apiBaseInput').value.trim().replace(/\/+$/, '');
+      if (!/^https?:\/\//i.test(next)) {
+        showNotice('Enter a valid http:// or https:// backend URL.', 'error');
+        return;
+      }
+      apiBaseUrl = next;
+      $('apiBaseHint').textContent = `Connected to: ${apiBaseUrl}`;
+      clearNotice();
+      void refreshAngelStatus();
+      if (activeUser) void loadDiagnostics();
+      void loadScoringModels();
+    });
+
+    $('resetApiBaseBtn').addEventListener('click', () => {
+      apiBaseUrl = window.location.origin;
+      $('apiBaseInput').value = apiBaseUrl;
+      $('apiBaseHint').textContent = `Connected to: ${apiBaseUrl}`;
+      clearNotice();
+      void refreshAngelStatus();
+    });
+
+    $('themeToggleBtn').addEventListener('click', () => {
+      const isDark = document.documentElement.classList.toggle('dark');
+      $('themeToggleBtn').textContent = isDark ? 'Light Mode' : 'Dark Mode';
+    });
+
+    $('signInBtn').addEventListener('click', async () => {
+      clearNotice();
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        showNotice(err instanceof Error ? err.message : 'Google Sign-In failed.', 'error');
+      }
+    });
+
+    $('signOutBtn').addEventListener('click', async () => {
+      await signOut(auth);
+    });
+
+    $('refreshStatusBtn').addEventListener('click', () => void refreshAngelStatus());
+    $('refreshDiagBtn').addEventListener('click', () => void loadDiagnostics());
+
+    $('angelLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearNotice();
+      const code = $('totpInput').value.replace(/\s+/g, '');
+      if (code && !/^\d{6}$/.test(code)) {
+        showNotice('Enter a valid 6-digit numeric TOTP code.', 'error');
+        return;
+      }
+      $('angelConnectBtn').disabled = true;
+      try {
+        const status = await apiRequest(
+          '/api/angel/login',
+          { method: 'POST', body: JSON.stringify(code ? { totp: code } : {}) },
+          true,
+        );
+        $('totpInput').value = '';
+        renderAngelStatus(status);
+        showNotice('Angel One SmartAPI linked for 24 hours with encrypted persistence and silent renewal.', 'success');
+      } catch (err) {
+        showNotice(err instanceof Error ? err.message : 'Angel One login failed.', 'error');
+      } finally {
+        $('angelConnectBtn').disabled = false;
+      }
+    });
+
+    $('angelRenewBtn').addEventListener('click', async () => {
+      clearNotice();
+      try {
+        const status = await apiRequest('/api/angel/renew', { method: 'POST' }, true);
+        renderAngelStatus(status);
+        showNotice('Angel One SmartAPI token refreshed silently within the active 24-hour sync window.', 'success');
+      } catch (err) {
+        showNotice(err instanceof Error ? err.message : 'Silent renewal failed.', 'error');
+      }
+    });
+
+    $('angelDisconnectBtn').addEventListener('click', async () => {
+      clearNotice();
+      try {
+        const status = await apiRequest('/api/angel/logout', { method: 'POST' }, true);
+        renderAngelStatus(status);
+        showNotice('24-hour Angel One SmartAPI session disconnected.', 'warn');
+      } catch (err) {
+        showNotice(err instanceof Error ? err.message : 'Disconnect failed.', 'error');
+      }
+    });
+
+    const handleScripReload = async () => {
+      clearNotice();
+      try {
+        const res = await apiRequest('/api/angel/scrip-refresh', { method: 'POST' }, true);
+        if (res.status) renderAngelStatus(res.status);
+        showNotice(`Reloaded ${(res.scripMasterCount ?? 0).toLocaleString('en-IN')} NSE/BSE scrips from Angel One.`, 'success');
+      } catch (err) {
+        showNotice(err instanceof Error ? err.message : 'Scrip Master reload failed.', 'error');
+      }
+    };
+    $('angelScripBtn').addEventListener('click', () => void handleScripReload());
+    $('healthScripRefreshBtn').addEventListener('click', () => void handleScripReload());
+
+    $('clearCacheBtn').addEventListener('click', async () => {
+      clearNotice();
+      try {
+        const res = await apiRequest('/api/admin/cache-clear', { method: 'POST' }, true);
+        showNotice(
+          `Cleared ${res.clearedMarketEntries ?? 0} market cache entries and ${res.clearedAngelQuoteEntries ?? 0} quote ticks.`,
+          'success',
+        );
+        await loadDiagnostics();
+      } catch (err) {
+        showNotice(err instanceof Error ? err.message : 'Cache purge failed.', 'error');
+      }
+    });
+
+    $('saveWeightsBtn').addEventListener('click', async () => {
+      clearNotice();
+      const weights = {};
+      $('weightsTableBody')
+        .querySelectorAll('input[data-weight-key]')
+        .forEach((inp) => {
+          weights[inp.getAttribute('data-weight-key')] = Number(inp.value || 0);
+        });
+      try {
+        const res = await apiRequest(
+          '/api/admin/scoring-models',
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              horizon: selectedHorizon,
+              maxStalenessSec: Number($('maxStalenessInput').value || 86400),
+              minCandles: Number($('minCandlesInput').value || 20),
+              weights,
+            }),
+          },
+          true,
+        );
+        scoringModels = res.models || [];
+        renderScoringEditor();
+        showNotice(`Saved updated scoring weights for ${selectedHorizon}.`, 'success');
+      } catch (err) {
+        showNotice(err instanceof Error ? err.message : 'Unable to save scoring weights.', 'error');
+      }
+    });
+
+    $('resetWeightsBtn').addEventListener('click', async () => {
+      clearNotice();
+      try {
+        const res = await apiRequest('/api/admin/scoring-models/reset', { method: 'POST' }, true);
+        scoringModels = res.models || [];
+        renderScoringEditor();
+        showNotice('Reset all horizon scoring models back to default baseline weights.', 'success');
+      } catch (err) {
+        showNotice(err instanceof Error ? err.message : 'Reset failed.', 'error');
+      }
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      activeUser = user;
+      if (user) {
+        $('authUserDisplay').textContent = user.email || user.displayName || 'Signed in';
+        $('signInBtn').classList.add('hidden');
+        $('signOutBtn').classList.remove('hidden');
+        if (currentSection === 'health') void loadDiagnostics();
+      } else {
+        $('authUserDisplay').textContent = 'Not signed in';
+        $('signInBtn').classList.remove('hidden');
+        $('signOutBtn').classList.add('hidden');
+      }
+    });
+
+    // Live 1-second 24h countdown updater
+    window.setInterval(() => {
+      if (currentStatus?.connected && currentStatus.sessionExpiresAt) {
+        $('kpiCountdown').textContent = formatCountdown(currentStatus.sessionExpiresAt);
+      }
+    }, 1000);
+
+    // Initial bootstrap
+    void refreshAngelStatus();
+    void loadScoringModels();
+  </script>
+</body>
+</html>

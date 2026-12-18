@@ -25,6 +25,8 @@ import { calculateRiskAndPositionSize } from '../src/quant/risk.ts';
 import { sortAndFilterSectorRows } from '../src/quant/sectorMatrix.ts';
 import { buildHorizonScanRow, filterHorizonScanRows, scoreStockHorizon } from '../src/quant/scoring.ts';
 import {
+  decryptAngelSession,
+  encryptAngelSession,
   extractAngelErrorMessage,
   generateTotpFromBase32,
   getNextAngelSessionExpiryMs,
@@ -33,6 +35,8 @@ import {
   normalizeAngelQuotePayload,
   parseAngelScripMaster,
 } from '../server/angelOne.ts';
+import { isAllowedAdminOrigin } from '../server/adminService.ts';
+import { parseJsonResponse } from '../src/lib/apiClient.ts';
 import { classifyHeadlineSentiment, parseRssXmlToItems } from '../server/newsFeed.ts';
 import {
   getHorizonScanCandidates,
@@ -526,4 +530,50 @@ test('Extended chart indicators (WMA, VWAP, SAR, Ichimoku, Donchian, Keltner, St
   const ha = computeHeikinAshi(candles);
   assert.equal(ha.length, closes.length);
   assert.ok(ha.every((bar) => bar.high >= bar.open && bar.high >= bar.close && bar.low <= bar.open && bar.low <= bar.close));
+});
+
+test('24-hour Angel One AES-256-GCM session encryption, tamper protection, origin allowlist, and safe JSON guard work', async () => {
+  const now = Date.UTC(2026, 11, 18, 8, 0, 0);
+  const expiry = getNextAngelSessionExpiryMs(now);
+  assert.equal(expiry - now, 24 * 60 * 60 * 1000);
+
+  const key = Buffer.alloc(32, 7);
+  const wrongKey = Buffer.alloc(32, 9);
+  const sampleSession = {
+    jwtToken: 'ey.sample.jwt',
+    refreshToken: 'refresh-tok',
+    feedToken: 'feed-tok',
+    clientCode: 'A12345',
+    connectedAtMs: now,
+    expiresAtMs: expiry,
+    lastRenewedAtMs: now,
+    renewalCount: 0,
+  };
+
+  const encrypted = encryptAngelSession(sampleSession, key);
+  assert.equal(encrypted.v, 1);
+  assert.ok(!encrypted.data.includes('ey.sample.jwt'));
+
+  const decrypted = decryptAngelSession(encrypted, key);
+  assert.ok(decrypted !== null);
+  assert.equal(decrypted!.jwtToken, 'ey.sample.jwt');
+  assert.equal(decrypted!.expiresAtMs, expiry);
+  assert.equal(decryptAngelSession(encrypted, wrongKey), null);
+  assert.equal(decryptAngelSession({ ...encrypted, tag: 'invalid-tag' }, key), null);
+
+  assert.equal(isAllowedAdminOrigin('http://localhost:3000'), true);
+  assert.equal(isAllowedAdminOrigin('https://evil-untrusted.example.com'), false);
+
+  const htmlRes = new Response('<!doctype html><html><body>SPA</body></html>', {
+    status: 200,
+    headers: { 'content-type': 'text/html' },
+  });
+  await assert.rejects(() => parseJsonResponse(htmlRes), /returned HTML instead of JSON/i);
+
+  const jsonRes = new Response(JSON.stringify({ status: 'ok' }), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  });
+  const parsed = await parseJsonResponse<{ status: string }>(jsonRes);
+  assert.equal(parsed.status, 'ok');
 });

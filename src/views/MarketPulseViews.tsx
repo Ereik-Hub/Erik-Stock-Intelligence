@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, BarChart2, ExternalLink, RefreshCw, Se
 import React, { useEffect, useMemo, useState } from 'react';
 import { SectorRotationChart } from '../components/Charts.tsx';
 import { MarketDepthPanel } from '../components/AngelOnePanels.tsx';
+import { parseJsonResponse } from '../lib/apiClient.ts';
 import {
   sortAndFilterSectorRows,
   type QuadrantFilter,
@@ -487,9 +488,9 @@ export const InstitutionalTrackerView: React.FC = () => {
     setError(null);
     try {
       const res = await fetch('/api/fii-dii');
-      const json = await res.json();
+      const json = await parseJsonResponse<FiiDiiSummary & { error?: string }>(res);
       if (!res.ok) throw new Error(json.error || 'Failed to load institutional flow data.');
-      setData(json as FiiDiiSummary);
+      setData(json);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to fetch FII/DII data.');
     } finally {
@@ -623,7 +624,12 @@ export const VerifiedNewsView: React.FC<{ activeTicker?: string }> = ({ activeTi
     setGroundingNote(null);
     try {
       const res = await fetch(`/api/news?q=${encodeURIComponent(q)}`);
-      const json = await res.json();
+      const json = await parseJsonResponse<{
+        items?: VerifiedNewsItem[];
+        citations?: CitationItem[];
+        groundingNote?: string;
+        error?: string;
+      }>(res);
       if (!res.ok) throw new Error(json.error || 'News grounding failed.');
       setItems(json.items ?? []);
       setCitations(json.citations ?? []);

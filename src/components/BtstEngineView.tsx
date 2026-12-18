@@ -14,6 +14,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { parseJsonResponse } from '../lib/apiClient.ts';
 import { authFetch } from '../lib/firebase.ts';
 import {
   DEFAULT_BTST_SCREENER_CONFIG,
@@ -172,7 +173,7 @@ export const BtstEngineView: React.FC<{
     try {
       const res = await fetch('/api/btst/sentiment');
       if (res.ok) {
-        setSentiment((await res.json()) as BtstMarketSentimentResponse);
+        setSentiment(await parseJsonResponse<BtstMarketSentimentResponse>(res));
       }
     } catch {
       // non-fatal
@@ -189,7 +190,7 @@ export const BtstEngineView: React.FC<{
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ config, weights, limit: 20, offset }),
         });
-        const data = (await res.json()) as BtstScanResponse & { error?: string };
+        const data = await parseJsonResponse<BtstScanResponse & { error?: string }>(res);
         if (!res.ok) throw new Error(data.error || 'BTST scan failed.');
         setScanResult(data);
         if (data.items.length > 0 && !selectedSetup) {
@@ -222,7 +223,7 @@ export const BtstEngineView: React.FC<{
             includeAllTimeframes: true,
           }),
         });
-        const data = (await res.json()) as BtstSetupAnalysis & { error?: string };
+        const data = await parseJsonResponse<BtstSetupAnalysis & { error?: string }>(res);
         if (!res.ok) throw new Error(data.error || 'BTST analysis failed.');
         setSelectedSetup(data);
       } catch (err) {
@@ -272,7 +273,7 @@ export const BtstEngineView: React.FC<{
           }),
         });
         if (res.ok && !cancelled) {
-          setRiskResult((await res.json()) as BtstGapStressResult);
+          setRiskResult(await parseJsonResponse<BtstGapStressResult>(res));
         }
       } catch {
         // ignore
@@ -306,7 +307,7 @@ export const BtstEngineView: React.FC<{
         body: JSON.stringify({ positions: updated }),
       });
       if (!res.ok) return;
-      const data = (await res.json()) as { items: BtstExitMonitorItem[] };
+      const data = await parseJsonResponse<{ items: BtstExitMonitorItem[] }>(res);
       setExitSignals(data.items);
       const newAlerts = data.items
         .filter((i) => i.action !== 'HOLD_FOR_TARGET2')
@@ -348,7 +349,7 @@ export const BtstEngineView: React.FC<{
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ symbol: selectedSetup.symbol, config, weights }),
       });
-      const data = (await res.json()) as { explanation?: BtstAiExplanation; error?: string };
+      const data = await parseJsonResponse<{ explanation?: BtstAiExplanation; error?: string }>(res);
       if (!res.ok || !data.explanation) throw new Error(data.error || 'AI explanation failed.');
       setAiExplain(data.explanation);
     } catch (err) {
@@ -377,7 +378,7 @@ export const BtstEngineView: React.FC<{
           slippageBps: 10,
         }),
       });
-      const data = (await res.json()) as BtstBacktestResult & { error?: string };
+      const data = await parseJsonResponse<BtstBacktestResult & { error?: string }>(res);
       if (!res.ok) throw new Error(data.error || 'BTST backtest failed.');
       setBtResult(data);
     } catch (err) {

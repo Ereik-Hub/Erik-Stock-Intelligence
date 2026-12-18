@@ -15,6 +15,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { parseJsonResponse } from '../lib/apiClient.ts';
 import { authFetch } from '../lib/firebase.ts';
 import {
   DEFAULT_SWING_SCREENER_CONFIG,
@@ -273,7 +274,7 @@ export const SwingEngineView: React.FC<{
     try {
       const res = await fetch('/api/swing/context');
       if (res.ok) {
-        const json = (await res.json()) as SwingMarketContextResponse;
+        const json = await parseJsonResponse<SwingMarketContextResponse>(res);
         setContext(json);
       }
     } catch {
@@ -299,11 +300,11 @@ export const SwingEngineView: React.FC<{
             includeAllTimeframes: true,
           }),
         });
-        const json = await res.json();
+        const json = await parseJsonResponse<SwingSetupAnalysis & { error?: string }>(res);
         if (!res.ok) {
           throw new Error(json?.error || `HTTP ${res.status}`);
         }
-        setSelectedSetup(json as SwingSetupAnalysis);
+        setSelectedSetup(json);
       } catch (err) {
         setAnalyzeError(err instanceof Error ? err.message : 'Swing analysis failed.');
       } finally {
@@ -328,11 +329,11 @@ export const SwingEngineView: React.FC<{
             limit: 18,
           }),
         });
-        const json = await res.json();
+        const json = await parseJsonResponse<SwingScanResponse & { error?: string }>(res);
         if (!res.ok) {
           throw new Error(json?.error || `HTTP ${res.status}`);
         }
-        setScanResult(json as SwingScanResponse);
+        setScanResult(json);
       } catch (err) {
         setScanError(err instanceof Error ? err.message : 'Swing universe scan failed.');
       } finally {
@@ -404,9 +405,9 @@ export const SwingEngineView: React.FC<{
         sector: selectedSetup.sector,
       }),
     })
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => (r.ok ? parseJsonResponse<SwingRiskCalculationResult>(r) : null))
       .then((data) => {
-        if (!cancelled && data) setRiskResult(data as SwingRiskCalculationResult);
+        if (!cancelled && data) setRiskResult(data);
       })
       .catch(() => {});
 
@@ -470,7 +471,7 @@ export const SwingEngineView: React.FC<{
         body: JSON.stringify({ positions: payload }),
       });
       if (!res.ok) return;
-      const json = (await res.json()) as { items: SwingExitMonitorAlert[] };
+      const json = await parseJsonResponse<{ items: SwingExitMonitorAlert[] }>(res);
       setExitAlerts(json.items);
 
       const newItems = json.items.filter(
@@ -513,11 +514,11 @@ export const SwingEngineView: React.FC<{
           weights,
         }),
       });
-      const json = await res.json();
-      if (!res.ok) {
+      const json = await parseJsonResponse<{ explanation?: SwingAiExplanation; error?: string }>(res);
+      if (!res.ok || !json.explanation) {
         throw new Error(json?.error || `HTTP ${res.status}`);
       }
-      setAiExplain(json.explanation as SwingAiExplanation);
+      setAiExplain(json.explanation);
     } catch (err) {
       setAiError(err instanceof Error ? err.message : 'Unable to generate Swing AI explanation.');
     } finally {
@@ -547,11 +548,11 @@ export const SwingEngineView: React.FC<{
           inSamplePct: 70,
         }),
       });
-      const json = await res.json();
+      const json = await parseJsonResponse<SwingBacktestResult & { error?: string }>(res);
       if (!res.ok) {
         throw new Error(json?.error || `HTTP ${res.status}`);
       }
-      setBtResult(json as SwingBacktestResult);
+      setBtResult(json);
     } catch (err) {
       setBtError(err instanceof Error ? err.message : 'Swing backtest failed.');
     } finally {

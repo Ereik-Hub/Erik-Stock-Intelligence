@@ -1,5 +1,6 @@
 import { ArrowUpRight, Layers, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
+import { parseJsonResponse } from '../lib/apiClient.ts';
 import type { MarketDepthSnapshot, QuoteSnapshot } from '../shared/types.ts';
 import { ComprehensiveChart } from './ComprehensiveChart.tsx';
 
@@ -49,10 +50,10 @@ export const QuickChartDrawer: React.FC<QuickChartDrawerProps> = ({
       try {
         const res = await fetch(`/api/stocks/${encodeURIComponent(symbol)}/live`);
         if (!res.ok || !active) return;
-        const json = (await res.json()) as {
+        const json = await parseJsonResponse<{
           quote?: QuoteSnapshot;
           marketDepth?: MarketDepthSnapshot | null;
-        };
+        }>(res);
         if (json.quote && active) setDrawerQuote(json.quote);
         if (json.marketDepth !== undefined && active) setDrawerDepth(json.marketDepth);
       } catch {

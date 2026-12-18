@@ -1,4 +1,7 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { round2 } from '../src/quant/indicators.ts';
 import type {
   AngelOneStatusSummary,
@@ -7,12 +10,22 @@ import type {
   MarketDepthSnapshot,
   QuoteSnapshot,
 } from '../src/shared/types.ts';
+import {
+  getAdminFirestore,
+  hasExplicitFirestoreAdminCredentials,
+  resolveFirebaseProjectId,
+} from './authMiddleware.ts';
 
 const ANGEL_API_BASE = 'https://apiconnect.angelone.in';
 const ANGEL_SCRIP_MASTER_URL =
   'https://margincalculator.angelbroking.com/OpenAPI_File/files/OpenAPIScripMaster.json';
 
 const REQUIRED_ANGEL_KEYS = ['ANGEL_API_KEY', 'ANGEL_CLIENT_CODE', 'ANGEL_PIN'] as const;
+export const ANGEL_SYNC_DURATION_MS = 24 * 60 * 60 * 1000;
+const SESSION_TMP_FILE = path.join(os.tmpdir(), 'erik-angel-session.enc.json');
+const FIRESTORE_SESSION_COLLECTION = 'systemState';
+const FIRESTORE_SESSION_DOC = 'angelOneSession';
+const EPHEMERAL_FALLBACK_KEY = crypto.randomBytes(32);
 
 export class AngelServiceError extends Error {
   status: number;
@@ -22,13 +35,24 @@ export class AngelServiceError extends Error {
   }
 }
 
-interface AngelSessionState {
+export interface AngelSessionState {
   jwtToken: string;
   refreshToken: string | null;
   feedToken: string | null;
   clientCode: string;
   connectedAtMs: number;
   expiresAtMs: number;
+  lastRenewedAtMs: number;
+  renewalCount: number;
+}
+
+interface EncryptedSessionEnvelope {
+  v: 1;
+  iv: string;
+  tag: string;
+  data: string;
+  expiresAtMs: number;
+  updatedAtMs: number;
 }
 
 interface AngelQuoteCacheEntry {
@@ -52,6 +76,10 @@ let activeSession: AngelSessionState | null = null;
 let lastAngelError: string | null = null;
 let autoLoginCooldownUntilMs = 0;
 let autoLoginPromise: Promise<AngelOneStatusSummary> | null = null;
+let rehydratePromise: Promise<AngelSessionState | null> | null = null;
+let rehydrateAttempted = false;
+let explicitlyDisconnected = false;
+let persistenceMode: 'FIRESTORE_AND_TMP' | 'ENCRYPTED_TMP' | 'MEMORY_ONLY' = 'MEMORY_ONLY';
 
 // Key format: "NSE:RELIANCE" or "BSE:500325" -> Angel One numeric token string
 const scripMasterMap = new Map<string, string>();
@@ -60,32 +88,82 @@ const quoteCache = new Map<string, AngelQuoteCacheEntry>();
 let lastQuoteCallMs = 0;
 
 /**
- * Angel One SmartAPI daily sessions expire early morning (~05:00 IST).
+ * Once authenticated with TOTP, Angel One sync stays active for 24 hours
+ * via encrypted server persistence and silent background token renewal.
  */
 export function getNextAngelSessionExpiryMs(nowMs = Date.now()): number {
-  const istOffsetMs = 5.5 * 60 * 60 * 1000;
-  const istNow = new Date(nowMs + istOffsetMs);
-  let targetUtcEquivalent = Date.UTC(
-    istNow.getUTCFullYear(),
-    istNow.getUTCMonth(),
-    istNow.getUTCDate(),
-    5,
-    0,
-    0,
-    0,
-  );
-  if (targetUtcEquivalent <= nowMs + istOffsetMs) {
-    targetUtcEquivalent = Date.UTC(
-      istNow.getUTCFullYear(),
-      istNow.getUTCMonth(),
-      istNow.getUTCDate() + 1,
-      5,
-      0,
-      0,
-      0,
-    );
+  return nowMs + ANGEL_SYNC_DURATION_MS;
+}
+
+function resolveSessionEncryptionKey(customSecret?: string): Buffer {
+  const explicit = cleanSecret(customSecret ?? process.env.ANGEL_SESSION_SECRET);
+  if (explicit.length >= 16) {
+    return crypto.createHash('sha256').update(`erik-angel-v1:${explicit}`).digest();
   }
-  return targetUtcEquivalent - istOffsetMs;
+  const apiKey = cleanSecret(process.env.ANGEL_API_KEY);
+  const pin = cleanSecret(process.env.ANGEL_PIN);
+  const clientCode = cleanSecret(process.env.ANGEL_CLIENT_CODE).toUpperCase();
+  if (apiKey && clientCode) {
+    return crypto
+      .createHmac('sha256', `${resolveFirebaseProjectId()}:${apiKey}`)
+      .update(`${clientCode}:${pin}:angel-24h-sync`)
+      .digest();
+  }
+  return EPHEMERAL_FALLBACK_KEY;
+}
+
+export function encryptAngelSession(
+  session: AngelSessionState,
+  secretKey: Buffer = resolveSessionEncryptionKey(),
+): EncryptedSessionEnvelope {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', secretKey, iv);
+  const plaintext = Buffer.from(JSON.stringify(session), 'utf8');
+  const encrypted = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return {
+    v: 1,
+    iv: iv.toString('base64url'),
+    tag: tag.toString('base64url'),
+    data: encrypted.toString('base64url'),
+    expiresAtMs: session.expiresAtMs,
+    updatedAtMs: Date.now(),
+  };
+}
+
+export function decryptAngelSession(
+  envelope: unknown,
+  secretKey: Buffer = resolveSessionEncryptionKey(),
+): AngelSessionState | null {
+  if (!envelope || typeof envelope !== 'object') return null;
+  const rec = envelope as Partial<EncryptedSessionEnvelope>;
+  if (rec.v !== 1 || typeof rec.iv !== 'string' || typeof rec.tag !== 'string' || typeof rec.data !== 'string') {
+    return null;
+  }
+  try {
+    const iv = Buffer.from(rec.iv, 'base64url');
+    const tag = Buffer.from(rec.tag, 'base64url');
+    const ciphertext = Buffer.from(rec.data, 'base64url');
+    const decipher = crypto.createDecipheriv('aes-256-gcm', secretKey, iv);
+    decipher.setAuthTag(tag);
+    const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
+    const parsed = JSON.parse(decrypted) as Partial<AngelSessionState>;
+    if (!parsed.jwtToken || !parsed.clientCode || typeof parsed.expiresAtMs !== 'number') {
+      return null;
+    }
+    return {
+      jwtToken: parsed.jwtToken,
+      refreshToken: parsed.refreshToken ?? null,
+      feedToken: parsed.feedToken ?? null,
+      clientCode: parsed.clientCode,
+      connectedAtMs: Number(parsed.connectedAtMs ?? Date.now()),
+      expiresAtMs: Number(parsed.expiresAtMs),
+      lastRenewedAtMs: Number(parsed.lastRenewedAtMs ?? parsed.connectedAtMs ?? Date.now()),
+      renewalCount: Number(parsed.renewalCount ?? 0),
+    };
+  } catch {
+    return null;
+  }
 }
 
 export function isValidAngelUrl(rawUrl: string): boolean {
@@ -205,11 +283,144 @@ function buildAngelHeaders(apiKey: string, jwtToken?: string): Record<string, st
   return headers;
 }
 
+async function persistEncryptedSession(session: AngelSessionState | null): Promise<void> {
+  const env = getEnvConfig();
+  if (!session) {
+    try {
+      if (fs.existsSync(SESSION_TMP_FILE)) {
+        fs.unlinkSync(SESSION_TMP_FILE);
+      }
+    } catch {
+      // Ignore cleanup failures
+    }
+    if (hasExplicitFirestoreAdminCredentials()) {
+      const db = getAdminFirestore();
+      if (db) {
+        await Promise.race([
+          db.collection(FIRESTORE_SESSION_COLLECTION).doc(FIRESTORE_SESSION_DOC).delete(),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500)),
+        ]).catch(() => {});
+      }
+    }
+    return;
+  }
+
+  const envelope = encryptAngelSession(session);
+  let wroteTmp = false;
+  let wroteFirestore = false;
+
+  try {
+    fs.writeFileSync(SESSION_TMP_FILE, JSON.stringify(envelope), { encoding: 'utf8', mode: 0o600 });
+    wroteTmp = true;
+  } catch {
+    // Ignore read-only tmp edge cases
+  }
+
+  if (hasExplicitFirestoreAdminCredentials()) {
+    const db = getAdminFirestore();
+    if (db) {
+      try {
+        await Promise.race([
+          db
+            .collection(FIRESTORE_SESSION_COLLECTION)
+            .doc(FIRESTORE_SESSION_DOC)
+            .set({ ...envelope, clientCodeHint: maskClientCode(env.clientCode || session.clientCode) }),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500)),
+        ]);
+        wroteFirestore = true;
+      } catch {
+        // Fallback silently to encrypted tmp storage
+      }
+    }
+  }
+
+  persistenceMode = wroteFirestore ? 'FIRESTORE_AND_TMP' : wroteTmp ? 'ENCRYPTED_TMP' : 'MEMORY_ONLY';
+}
+
+async function loadPersistedSession(): Promise<AngelSessionState | null> {
+  if (explicitlyDisconnected) return null;
+  const env = getEnvConfig();
+
+  // Fast path: encrypted tmp cache on same runtime container
+  try {
+    if (fs.existsSync(SESSION_TMP_FILE)) {
+      const raw = JSON.parse(fs.readFileSync(SESSION_TMP_FILE, 'utf8')) as unknown;
+      const decoded = decryptAngelSession(raw);
+      if (
+        decoded &&
+        Date.now() < decoded.expiresAtMs &&
+        (!env.clientCode || decoded.clientCode === env.clientCode)
+      ) {
+        persistenceMode = hasExplicitFirestoreAdminCredentials() ? 'FIRESTORE_AND_TMP' : 'ENCRYPTED_TMP';
+        return decoded;
+      }
+    }
+  } catch {
+    // Continue to Firestore fallback
+  }
+
+  if (hasExplicitFirestoreAdminCredentials()) {
+    const db = getAdminFirestore();
+    if (db) {
+      try {
+        const snap = await Promise.race([
+          db.collection(FIRESTORE_SESSION_COLLECTION).doc(FIRESTORE_SESSION_DOC).get(),
+          new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500)),
+        ]);
+        if (snap.exists) {
+          const decoded = decryptAngelSession(snap.data());
+          if (
+            decoded &&
+            Date.now() < decoded.expiresAtMs &&
+            (!env.clientCode || decoded.clientCode === env.clientCode)
+          ) {
+            persistenceMode = 'FIRESTORE_AND_TMP';
+            try {
+              const envWrap = encryptAngelSession(decoded);
+              fs.writeFileSync(SESSION_TMP_FILE, JSON.stringify(envWrap), { encoding: 'utf8', mode: 0o600 });
+            } catch {
+              // Optional tmp warm write
+            }
+            return decoded;
+          }
+        }
+      } catch {
+        // Ignore transient Firestore error
+      }
+    }
+  }
+
+  return null;
+}
+
+export async function ensureSessionRehydrated(): Promise<AngelSessionState | null> {
+  const valid = getValidSession();
+  if (valid) return valid;
+  if (explicitlyDisconnected) return null;
+  if (rehydrateAttempted && !activeSession) return null;
+
+  if (!rehydratePromise) {
+    rehydratePromise = loadPersistedSession()
+      .then((restored) => {
+        rehydrateAttempted = true;
+        if (restored) {
+          activeSession = restored;
+          lastAngelError = null;
+        }
+        return restored;
+      })
+      .finally(() => {
+        rehydratePromise = null;
+      });
+  }
+  return rehydratePromise;
+}
+
 function getValidSession(): AngelSessionState | null {
   if (!activeSession) return null;
   if (Date.now() >= activeSession.expiresAtMs) {
     activeSession = null;
-    lastAngelError = 'Daily Angel One SmartAPI session expired. Re-connect to resume live quotes.';
+    lastAngelError = '24-hour Angel One SmartAPI sync window completed. Re-connect to start a new 24h cycle.';
     return null;
   }
   return activeSession;
@@ -220,6 +431,9 @@ export function getAngelStatus(): AngelOneStatusSummary {
   const session = getValidSession();
   const configured = env.missingKeys.length === 0;
   const connected = Boolean(configured && session);
+  const remainingSyncSeconds = session
+    ? Math.max(0, Math.floor((session.expiresAtMs - Date.now()) / 1000))
+    : 0;
 
   return {
     configured,
@@ -234,19 +448,39 @@ export function getAngelStatus(): AngelOneStatusSummary {
         : null,
     connectedAt: session ? new Date(session.connectedAtMs).toISOString() : null,
     sessionExpiresAt: session ? new Date(session.expiresAtMs).toISOString() : null,
+    remainingSyncSeconds,
+    autoRenewEnabled: Boolean(env.totpSecret || session?.refreshToken),
+    lastRenewedAt: session ? new Date(session.lastRenewedAtMs).toISOString() : null,
+    renewalCount: session ? session.renewalCount : 0,
+    persistenceMode,
     scripMasterCount: scripMasterMap.size,
     feedMode: connected ? 'ANGEL_HYBRID' : 'YAHOO_FALLBACK',
     lastError: lastAngelError,
   };
 }
 
+export async function getAngelStatusAsync(): Promise<AngelOneStatusSummary> {
+  await ensureSessionRehydrated();
+  if (!getValidSession() && !explicitlyDisconnected) {
+    const env = getEnvConfig();
+    if (env.missingKeys.length === 0 && env.totpSecret && Date.now() >= autoLoginCooldownUntilMs) {
+      await ensureAutoSessionIfConfigured();
+    }
+  }
+  return getAngelStatus();
+}
+
 export async function disconnectAngelSession(): Promise<AngelOneStatusSummary> {
   const session = activeSession;
   const env = getEnvConfig();
+  explicitlyDisconnected = true;
+  rehydrateAttempted = true;
   activeSession = null;
   quoteCache.clear();
   lastAngelError = null;
   autoLoginCooldownUntilMs = 0;
+
+  await persistEncryptedSession(null);
 
   if (session && env.apiKey) {
     await fetch(`${ANGEL_API_BASE}/rest/secure/angelbroking/user/v1/logout`, {
@@ -271,7 +505,10 @@ export function extractAngelErrorMessage(json: unknown, fallback: string): strin
   return fallback;
 }
 
-export async function loginAngelWithTotp(totpRaw?: string): Promise<AngelOneStatusSummary> {
+export async function loginAngelWithTotp(
+  totpRaw?: string,
+  options?: { preserveWindowFrom?: AngelSessionState },
+): Promise<AngelOneStatusSummary> {
   const env = getEnvConfig();
   if (env.missingKeys.length > 0) {
     throw new AngelServiceError(
@@ -323,17 +560,24 @@ export async function loginAngelWithTotp(totpRaw?: string): Promise<AngelOneStat
     }
 
     const now = Date.now();
+    const preserved = options?.preserveWindowFrom;
+    explicitlyDisconnected = false;
+    rehydrateAttempted = true;
     activeSession = {
       jwtToken,
-      refreshToken: json.data?.refreshToken?.trim() ?? null,
-      feedToken: json.data?.feedToken?.trim() ?? null,
+      refreshToken: json.data?.refreshToken?.trim() ?? preserved?.refreshToken ?? null,
+      feedToken: json.data?.feedToken?.trim() ?? preserved?.feedToken ?? null,
       clientCode: env.clientCode,
-      connectedAtMs: now,
-      expiresAtMs: getNextAngelSessionExpiryMs(now),
+      connectedAtMs: preserved ? preserved.connectedAtMs : now,
+      expiresAtMs: preserved ? preserved.expiresAtMs : getNextAngelSessionExpiryMs(now),
+      lastRenewedAtMs: now,
+      renewalCount: preserved ? preserved.renewalCount + 1 : 0,
     };
     lastAngelError = null;
     autoLoginCooldownUntilMs = 0;
     quoteCache.clear();
+
+    await persistEncryptedSession(activeSession);
 
     await refreshAngelScripMaster().catch((err) => {
       console.warn('Angel One Scrip Master warmup skipped:', err instanceof Error ? err.message : err);
@@ -346,6 +590,84 @@ export async function loginAngelWithTotp(totpRaw?: string): Promise<AngelOneStat
     lastAngelError = message;
     throw new AngelServiceError(502, message);
   }
+}
+
+async function tryRefreshJwtWithRefreshToken(session: AngelSessionState): Promise<boolean> {
+  const env = getEnvConfig();
+  if (!env.apiKey || !session.refreshToken) return false;
+  try {
+    const res = await fetch(`${ANGEL_API_BASE}/rest/auth/angelbroking/jwt/v1/generateTokens`, {
+      method: 'POST',
+      headers: buildAngelHeaders(env.apiKey, session.jwtToken),
+      body: JSON.stringify({ refreshToken: session.refreshToken }),
+      signal: AbortSignal.timeout(10000),
+    });
+    const json = (await res.json().catch(() => null)) as {
+      status?: boolean;
+      data?: { jwtToken?: string; refreshToken?: string; feedToken?: string } | null;
+    } | null;
+    const nextJwt = json?.data?.jwtToken?.trim();
+    if (!res.ok || !json?.status || !nextJwt) return false;
+
+    const now = Date.now();
+    activeSession = {
+      ...session,
+      jwtToken: nextJwt,
+      refreshToken: json.data?.refreshToken?.trim() ?? session.refreshToken,
+      feedToken: json.data?.feedToken?.trim() ?? session.feedToken,
+      lastRenewedAtMs: now,
+      renewalCount: session.renewalCount + 1,
+    };
+    lastAngelError = null;
+    await persistEncryptedSession(activeSession);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function renewAngelSession(): Promise<AngelOneStatusSummary> {
+  await ensureSessionRehydrated();
+  const current = getValidSession();
+  const env = getEnvConfig();
+
+  if (current) {
+    const refreshedByToken = await tryRefreshJwtWithRefreshToken(current);
+    if (refreshedByToken) {
+      return getAngelStatus();
+    }
+    if (env.totpSecret) {
+      return loginAngelWithTotp(undefined, { preserveWindowFrom: current });
+    }
+    throw new AngelServiceError(
+      400,
+      'Refresh token renewal was declined and ANGEL_TOTP_SECRET is not set. Enter a fresh 6-digit TOTP code.',
+    );
+  }
+
+  if (env.totpSecret) {
+    return loginAngelWithTotp();
+  }
+
+  throw new AngelServiceError(
+    400,
+    'No active 24-hour session or ANGEL_TOTP_SECRET available to renew silently.',
+  );
+}
+
+export function getAngelRuntimeMetrics() {
+  return {
+    quoteCacheEntries: quoteCache.size,
+    scripMasterAgeMinutes:
+      scripMasterFetchedAt > 0 ? Math.round((Date.now() - scripMasterFetchedAt) / 60000) : null,
+    persistenceMode,
+  };
+}
+
+export function clearAngelQuoteCache(): number {
+  const count = quoteCache.size;
+  quoteCache.clear();
+  return count;
 }
 
 export interface AngelScripRow {
@@ -534,8 +856,9 @@ export function normalizeAngelQuotePayload(
 }
 
 async function ensureAutoSessionIfConfigured(): Promise<AngelSessionState | null> {
-  const existing = getValidSession();
-  if (existing) return existing;
+  const rehydrated = await ensureSessionRehydrated();
+  if (rehydrated) return rehydrated;
+  if (explicitlyDisconnected) return null;
 
   const env = getEnvConfig();
   if (env.missingKeys.length > 0 || !env.totpSecret) return null;
@@ -559,6 +882,7 @@ async function ensureAutoSessionIfConfigured(): Promise<AngelSessionState | null
 export async function fetchAngelLiveQuote(
   symbol: string,
   scripCodeHint?: string,
+  allowRetryAfterRenew = true,
 ): Promise<NormalizedAngelQuote | null> {
   const cached = quoteCache.get(symbol);
   if (cached && Date.now() < cached.expiresAt) {
@@ -611,7 +935,16 @@ export async function fetchAngelLiveQuote(
     } | null;
 
     if (res.status === 401 || json?.errorcode === 'AG8001' || json?.errorcode === 'AB1010') {
+      if (allowRetryAfterRenew && Date.now() < session.expiresAtMs) {
+        try {
+          await renewAngelSession();
+          return fetchAngelLiveQuote(symbol, scripCodeHint, false);
+        } catch {
+          // Fall through to clean disconnect notice if renewal impossible
+        }
+      }
       activeSession = null;
+      await persistEncryptedSession(null);
       lastAngelError = 'Angel One SmartAPI session token expired. Re-connect to resume live quotes.';
       return null;
     }

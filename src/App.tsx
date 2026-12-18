@@ -38,6 +38,7 @@ import {
   SteepEditorialClosingAndDirectory,
   SteepEditorialOpening,
 } from './components/SteepArtwork.tsx';
+import { parseJsonResponse } from './lib/apiClient.ts';
 import { auth, logOut, signInWithGoogle } from './lib/firebase.ts';
 import {
   addPortfolioPosition,
@@ -302,7 +303,13 @@ function AppShell() {
     }
     try {
       const res = await fetch('/api/market/overview');
-      const json = await res.json();
+      const json = await parseJsonResponse<{
+        indices: IndexSnapshot[];
+        sectors: SectorRotationRow[];
+        universeStats?: { totalIndexed: number; nseCount: number; bseCount: number };
+        fetchedAt: string;
+        error?: string;
+      }>(res);
       if (!res.ok) throw new Error(json.error || 'Failed to fetch market overview.');
       setOverview(json);
     } catch (err) {
@@ -319,8 +326,8 @@ function AppShell() {
     setAngelLoading(true);
     try {
       const res = await fetch('/api/angel/status');
-      const json = await res.json();
-      if (res.ok) setAngelStatus(json as AngelOneStatusSummary);
+      const json = await parseJsonResponse<AngelOneStatusSummary>(res);
+      if (res.ok) setAngelStatus(json);
     } catch {
       // Keep previous status cleanly if transient error occurs
     } finally {
@@ -333,7 +340,15 @@ function AppShell() {
     setBundleError(null);
     try {
       const res = await fetch(`/api/stocks/${encodeURIComponent(sym)}/bundle`);
-      const json = await res.json();
+      const json = await parseJsonResponse<{
+        quote: QuoteSnapshot;
+        candles?: Candle[];
+        intradayCandles?: Candle[];
+        technicals: TechnicalSummary;
+        fundamentals: FundamentalMetrics;
+        marketDepth?: MarketDepthSnapshot | null;
+        error?: string;
+      }>(res);
       if (!res.ok) throw new Error(json.error || `Failed to load ${sym}`);
       setActiveSymbol(json.quote.symbol);
       setSymbolInput(json.quote.ticker);
@@ -357,11 +372,11 @@ function AppShell() {
     try {
       const res = await fetch(`/api/stocks/${encodeURIComponent(sym)}/live`);
       if (!res.ok) return;
-      const json = (await res.json()) as {
+      const json = await parseJsonResponse<{
         quote?: QuoteSnapshot;
         latestCandle?: Candle | null;
         marketDepth?: MarketDepthSnapshot | null;
-      };
+      }>(res);
       if (json.quote) {
         const liveQuote = json.quote;
         setActiveQuote((prev) => (prev && prev.symbol !== liveQuote.symbol ? prev : liveQuote));
@@ -417,7 +432,14 @@ function AppShell() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ symbol: sym, horizon, simulateStaleReject: forceStale }),
       });
-      const json = await res.json();
+      const json = await parseJsonResponse<{
+        report: HorizonResearchReport;
+        quote: QuoteSnapshot;
+        technicals: TechnicalSummary;
+        fundamentals: FundamentalMetrics;
+        marketDepth?: MarketDepthSnapshot | null;
+        error?: string;
+      }>(res);
       if (!res.ok) throw new Error(json.error || 'Horizon evaluation failed.');
       setHorizonReport(json.report);
       setActiveQuote(json.quote);
@@ -460,7 +482,7 @@ function AppShell() {
           limit: 20,
         }),
       });
-      const json = (await res.json()) as HorizonScanResponse & { error?: string };
+      const json = await parseJsonResponse<HorizonScanResponse & { error?: string }>(res);
       if (!res.ok) throw new Error(json.error || 'Horizon universe scan failed.');
 
       setHorizonScans((curr) => {
@@ -519,7 +541,7 @@ function AppShell() {
       try {
         const res = await fetch(`/api/stocks/search?q=${encodeURIComponent(q)}&exchange=ALL`);
         if (!res.ok) return;
-        const json = (await res.json()) as { items?: StockUniverseItem[]; totalIndexed?: number };
+        const json = await parseJsonResponse<{ items?: StockUniverseItem[]; totalIndexed?: number }>(res);
         setSearchResults(json.items ?? []);
         if (typeof json.totalIndexed === 'number') setSearchIndexedTotal(json.totalIndexed);
       } catch {
