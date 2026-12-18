@@ -15,7 +15,7 @@ import {
   round2,
 } from './indicators.ts';
 
-function computeIndianCosts(
+export function computeIndianCosts(
   buyValue: number,
   sellValue: number,
   mode: 'DELIVERY' | 'INTRADAY',
@@ -38,6 +38,13 @@ function computeIndianCosts(
   const gst = 0.18 * (brokerage + exchangeTxn + sebi);
 
   return round2(brokerage + stt + exchangeTxn + sebi + stampDuty + gst);
+}
+
+export function computeIndianStatutoryCharges(
+  turnover: number,
+  mode: 'DELIVERY' | 'INTRADAY',
+): number {
+  return computeIndianCosts(turnover / 2, turnover / 2, mode);
 }
 
 function summarizeSegment(

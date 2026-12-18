@@ -28,7 +28,9 @@ import {
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { AngelOneConnectionPanel } from './components/AngelOnePanels.tsx';
+import { BtstEngineView } from './components/BtstEngineView.tsx';
 import type { HorizonScannerFilters } from './components/HorizonScannerPanel.tsx';
+import { IntradayEngineView } from './components/IntradayEngineView.tsx';
 import { QuickChartDrawer } from './components/QuickChartDrawer.tsx';
 import {
   SteepBrandSymbol,
@@ -1118,7 +1120,112 @@ function AppShell() {
               />
             )}
 
-            {HORIZON_MODULES.includes(activeModule as HorizonId) && (
+            {activeModule === 'btst' && (
+              <BtstEngineView
+                activeSymbol={activeSymbol}
+                isAuthenticated={Boolean(authUser)}
+                onSignIn={handleSignIn}
+                onSelectSymbol={handleSelectSymbolFromChild}
+                onOpenChart={openQuickChart}
+                onOpenAngelGuide={() => setActiveModule('angel_one')}
+                onAddToPortfolio={async (setup) => {
+                  if (!authUser) return;
+                  await addPortfolioPosition(authUser.uid, {
+                    symbol: setup.symbol,
+                    exchange: setup.exchange,
+                    quantity: 10,
+                    avgEntryPrice: setup.entryRange.ideal,
+                    stopLoss: setup.stopLoss,
+                    targetPrice: setup.target1,
+                    horizon: 'btst',
+                  });
+                }}
+                onSaveThesisReport={async (setup) => {
+                  if (!authUser) {
+                    handleSignIn();
+                    return;
+                  }
+                  await saveResearchReport(authUser.uid, {
+                    symbol: setup.symbol,
+                    ticker: setup.ticker,
+                    exchange: setup.exchange,
+                    companyName: setup.companyName,
+                    horizon: 'btst',
+                    modelVersion: 'btst-v2.0',
+                    researchScore: setup.btstScore,
+                    isCalibratedProbability: false,
+                    scoreBand:
+                      setup.btstScore >= 85
+                        ? 'Strong'
+                        : setup.btstScore >= 70
+                          ? 'Constructive'
+                          : setup.btstScore >= 50
+                            ? 'Neutral'
+                            : 'Weak',
+                    gateStatus: setup.eligible ? 'APPROVED' : 'REJECTED_RISK',
+                    gateReasons: setup.exclusionReasons,
+                    entryCondition: `Buy ₹${setup.entryRange.low}–₹${setup.entryRange.high} (ideal ₹${setup.entryRange.ideal})`,
+                    entryPrice: setup.entryRange.ideal,
+                    targetScenarios: {
+                      conservative: setup.target1,
+                      base: setup.target2,
+                      stretch: setup.target3,
+                    },
+                    stopLoss: setup.stopLoss,
+                    invalidationLevel: setup.invalidationLevel,
+                    holdingPeriod: '1 trading session (BTST T+1)',
+                    supportLevels: setup.supportLevels,
+                    resistanceLevels: setup.resistanceLevels,
+                    rewardToRisk: setup.rewardToRisk,
+                    factorBreakdown: setup.categoryBreakdown.map((c) => ({
+                      factor: c.label,
+                      weightPct: c.effectiveWeight,
+                      rawValue: `${c.netScore}/${c.effectiveWeight}`,
+                      subscore: c.effectiveWeight > 0 ? Math.round((c.netScore / c.effectiveWeight) * 100) : 0,
+                      stance: c.netScore >= c.effectiveWeight * 0.65 ? 'Positive' : c.netScore >= c.effectiveWeight * 0.4 ? 'Neutral' : 'Negative',
+                    })),
+                    supportingEvidence: setup.setupReasoning,
+                    contradictoryEvidence: [...setup.overnightRiskAssessment, ...setup.exclusionReasons],
+                    citations: setup.newsAndEvents.items.slice(0, 5).map((n) => ({
+                      title: n.headline,
+                      url: n.url,
+                      source: n.sourceName,
+                      publishedAt: n.publishedDate,
+                    })),
+                    dataTimestamp: setup.dataTimestamp,
+                    disclaimer: 'Quantitative BTST research signal only; non-calibrated score.',
+                  });
+                  listResearchReports().then(setTrackReports).catch(() => {});
+                }}
+              />
+            )}
+
+            {activeModule === 'intraday' && (
+              <IntradayEngineView
+                activeSymbol={activeSymbol}
+                isAuthenticated={Boolean(authUser)}
+                onSignIn={handleSignIn}
+                onSelectSymbol={handleSelectSymbolFromChild}
+                onOpenChart={openQuickChart}
+                onOpenAngelGuide={() => setActiveModule('angel_one')}
+                onAddToPortfolio={async (setup) => {
+                  if (!authUser) return;
+                  await addPortfolioPosition(authUser.uid, {
+                    symbol: setup.symbol,
+                    exchange: setup.exchange,
+                    quantity: Math.max(1, setup.recommendedQuantity || 10),
+                    avgEntryPrice: setup.entryPrice,
+                    stopLoss: setup.stopLoss,
+                    targetPrice: setup.target2,
+                    horizon: 'intraday',
+                  });
+                }}
+              />
+            )}
+
+            {HORIZON_MODULES.includes(activeModule as HorizonId) &&
+              activeModule !== 'btst' &&
+              activeModule !== 'intraday' && (
               <HorizonEngineView
                 horizon={activeModule as HorizonId}
                 activeSymbol={activeSymbol}

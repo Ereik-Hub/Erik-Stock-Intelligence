@@ -51,6 +51,35 @@ import type {
   ScreenerResultRow,
 } from './src/shared/types.ts';
 import { isValidSymbolFormat } from './src/shared/universe.ts';
+import {
+  analyzeSingleBtstStock,
+  fetchBtstMarketSentiment,
+  generateBtstAiExplanation,
+  runBtstUniverseScan,
+} from './server/btstService.ts';
+import {
+  analyzeSingleIntradayStock,
+  fetchIntradayMarketOverview,
+  generateIntradayAiExplanation,
+  getKotakNeoStatus,
+  runIntradayUniverseScan,
+} from './server/intradayService.ts';
+import { evaluateBtstExitSignals } from './src/quant/btstEngine.ts';
+import { calculateBtstGapStressSizing } from './src/quant/btstRisk.ts';
+import { runBtstHistoricalBacktest } from './src/quant/btstBacktester.ts';
+import { evaluateIntradayExitSignals } from './src/quant/intradayRisk.ts';
+import { calculateIntradayCapitalRisk } from './src/quant/intradayRisk.ts';
+import { runIntradayBacktest } from './src/quant/intradayBacktester.ts';
+import type {
+  BtstBacktestRequest,
+  BtstExitPositionInput,
+  BtstGapStressInput,
+} from './src/shared/btstTypes.ts';
+import type {
+  IntradayBacktestRequest,
+  IntradayExitPositionInput,
+  IntradayRiskInput,
+} from './src/shared/intradayTypes.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -86,6 +115,21 @@ app.get('/api/docs', (_req, res) => {
       { method: 'POST', path: '/api/angel/logout', auth: 'Admin Bearer Token', description: 'Disconnect active Angel One SmartAPI session' },
       { method: 'POST', path: '/api/angel/scrip-refresh', auth: 'Admin Bearer Token', description: 'Reload NSE/BSE equity instrument map from Angel One Scrip Master' },
       { method: 'POST', path: '/api/ai/research', auth: 'Bearer Token', description: 'Authenticated AI stock research assistant constrained by deterministic metrics' },
+      { method: 'GET', path: '/api/kotak/status', auth: 'Public', description: 'Safe Kotak Neo API credential & adapter readiness status' },
+      { method: 'GET', path: '/api/btst/sentiment', auth: 'Public', description: 'BTST India VIX, global cues, sector rotation, FII/DII & IST schedule' },
+      { method: 'POST', path: '/api/btst/analyze', auth: 'Public', description: 'Single-stock 6-timeframe BTST analysis, 17 chart patterns & 9-category scoring' },
+      { method: 'POST', path: '/api/btst/scan', auth: 'Public', description: 'Full-universe Nifty 500 & F&O BTST screener with custom thresholds' },
+      { method: 'POST', path: '/api/btst/risk', auth: 'Public', description: 'BTST overnight gap-down stress sizing, DP charges & allocation caps' },
+      { method: 'POST', path: '/api/btst/backtest', auth: 'Public', description: 'Historical close-to-next-session BTST overnight backtest (2y–5y)' },
+      { method: 'POST', path: '/api/btst/exit-monitor', auth: 'Public', description: 'T+1 morning BTST exit signal monitor & duplicate-safe alerts' },
+      { method: 'POST', path: '/api/btst/ai-explain', auth: 'Bearer Token', description: 'Grounded Gemini BTST 8-point explainability report' },
+      { method: 'GET', path: '/api/intraday/sentiment', auth: 'Public', description: 'Intraday market regime classifier, sector strength ranking & 11-slot IST schedule' },
+      { method: 'POST', path: '/api/intraday/analyze', auth: 'Public', description: '7-timeframe intraday analysis, 10 strategies, 26 patterns, volume profile & dual scoring' },
+      { method: 'POST', path: '/api/intraday/scan', auth: 'Public', description: 'Full-universe intraday BUY/SELL/WAIT scanner & Top 5 bullish/bearish rankings' },
+      { method: 'POST', path: '/api/intraday/risk', auth: 'Public', description: 'Intraday capital manager, daily loss kill switch, cooldown & margin position sizer' },
+      { method: 'POST', path: '/api/intraday/backtest', auth: 'Public', description: 'Event-driven intraday backtester with SL-first execution & strategy/time breakdowns' },
+      { method: 'POST', path: '/api/intraday/exit-monitor', auth: 'Public', description: 'Active intraday trailing stop & MIS square-off deadline monitor' },
+      { method: 'POST', path: '/api/intraday/ai-explain', auth: 'Bearer Token', description: 'Grounded Gemini intraday report & conflicting-indicator synthesis' },
     ],
   });
 });
@@ -575,6 +619,310 @@ app.post('/api/ai/research', requireAuth, async (req: AuthRequest, res) => {
     const message = err instanceof Error ? err.message : 'AI research synthesis failed.';
     console.error(`AI research notice (${status}):`, message);
     res.status(status).json({ error: message });
+  }
+});
+
+// --- Kotak Neo Safe Adapter Status ---
+app.get('/api/kotak/status', (_req, res) => {
+  res.json(getKotakNeoStatus());
+});
+
+// --- BTST Engine Routes ---
+app.get('/api/btst/sentiment', async (_req, res) => {
+  try {
+    const data = await fetchBtstMarketSentiment();
+    res.json(data);
+  } catch (err) {
+    res.status(502).json({ error: err instanceof Error ? err.message : 'Failed to load BTST market sentiment.' });
+  }
+});
+
+app.post('/api/btst/analyze', async (req, res) => {
+  try {
+    const rawSymbol = String(req.body?.symbol ?? 'RELIANCE.NS').trim();
+    const symbol = await resolveSymbolInput(rawSymbol);
+    if (!isValidSymbolFormat(symbol)) {
+      res.status(400).json({ error: 'Invalid NSE/BSE equity symbol.' });
+      return;
+    }
+    const result = await analyzeSingleBtstStock({
+      rawSymbol: symbol,
+      config: req.body?.config,
+      weights: req.body?.weights,
+      simulateStale: Boolean(req.body?.simulateStale),
+      includeAllTimeframes: req.body?.includeAllTimeframes !== false,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(502).json({ error: err instanceof Error ? err.message : 'BTST single-stock analysis failed.' });
+  }
+});
+
+app.post('/api/btst/scan', async (req, res) => {
+  try {
+    const data = await runBtstUniverseScan({
+      config: req.body?.config,
+      weights: req.body?.weights,
+      limit: Math.min(25, Math.max(8, Number(req.body?.limit ?? 20))),
+      offset: Math.max(0, Number(req.body?.offset ?? 0)),
+    });
+    res.json(data);
+  } catch (err) {
+    res.status(502).json({ error: err instanceof Error ? err.message : 'BTST universe scan failed.' });
+  }
+});
+
+app.post('/api/btst/risk', (req, res) => {
+  try {
+    const input = req.body as Partial<BtstGapStressInput> & {
+      existingBtstAllocationInr?: number;
+      maxTotalBtstAllocationPct?: number;
+    };
+    const result = calculateBtstGapStressSizing({
+      accountCapitalInr: Number(input.accountCapitalInr ?? 500_000),
+      riskPerTradePct: Number(input.riskPerTradePct ?? 1.0),
+      entryPrice: Number(input.entryPrice ?? 0),
+      stopLossPrice: Number(input.stopLossPrice ?? 0),
+      targetPrice: Number(input.targetPrice ?? 0),
+      overnightGapStressPct: Number(input.overnightGapStressPct ?? 3.0),
+      maxSingleStockPct: Number(input.maxSingleStockPct ?? 15),
+      maxBtstPortfolioPct: Number(input.maxBtstPortfolioPct ?? input.maxTotalBtstAllocationPct ?? 40),
+      existingBtstExposureInr: Number(input.existingBtstExposureInr ?? input.existingBtstAllocationInr ?? 0),
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid BTST risk inputs.' });
+  }
+});
+
+app.post('/api/btst/backtest', async (req, res) => {
+  try {
+    const body = req.body as Partial<BtstBacktestRequest>;
+    const symbol = await resolveSymbolInput(String(body.symbol ?? 'RELIANCE.NS'));
+    if (!isValidSymbolFormat(symbol)) {
+      res.status(400).json({ error: 'Invalid NSE/BSE equity symbol.' });
+      return;
+    }
+    const range: '2y' | '3y' | '5y' = body.range === '5y' || body.range === '3y' ? body.range : '2y';
+    const chartRange: ChartRange = range === '2y' ? '2y' : '5y';
+    const { candles } = await fetchChartCandles(symbol, chartRange, '1d');
+    const result = runBtstHistoricalBacktest(candles, {
+      symbol,
+      range,
+      initialCapital: Math.max(10_000, Number(body.initialCapital ?? 500_000)),
+      minClpPct: Math.min(95, Math.max(40, Number(body.minClpPct ?? 75))),
+      minRvol: Math.min(5, Math.max(0.5, Number(body.minRvol ?? 1.3))),
+      stopLossPct: Math.min(10, Math.max(0.5, Number(body.stopLossPct ?? 2.0))),
+      targetPct: Math.min(20, Math.max(1.0, Number(body.targetPct ?? 4.0))),
+      maxGapFilterPct: Math.min(15, Math.max(1, Number(body.maxGapFilterPct ?? 5.0))),
+      slippageBps: Math.min(100, Math.max(0, Number(body.slippageBps ?? 10))),
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'BTST backtest failed.' });
+  }
+});
+
+app.post('/api/btst/exit-monitor', (req, res) => {
+  try {
+    const rawPositions = Array.isArray(req.body?.positions)
+      ? (req.body.positions as Array<Partial<BtstExitPositionInput> & { currentPrice?: number }>)
+      : [];
+    const positions = rawPositions.map((p) => ({
+      symbol: String(p.symbol ?? ''),
+      ticker: String(p.ticker ?? p.symbol ?? ''),
+      entryPrice: Number(p.entryPrice ?? 0),
+      target1: Number(p.target1 ?? 0),
+      target2: Number(p.target2 ?? 0),
+      stopLoss: Number(p.stopLoss ?? 0),
+      cmp: Number(p.cmp ?? p.currentPrice ?? 0),
+      vwap: typeof p.vwap === 'number' ? p.vwap : null,
+    }));
+    res.json({ items: evaluateBtstExitSignals(positions, Date.now()) });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'BTST exit monitor failed.' });
+  }
+});
+
+app.post('/api/btst/ai-explain', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const symbol = await resolveSymbolInput(String(req.body?.symbol ?? 'RELIANCE.NS'));
+    if (!isValidSymbolFormat(symbol)) {
+      res.status(400).json({ error: 'Invalid NSE/BSE symbol.' });
+      return;
+    }
+    const setup = await analyzeSingleBtstStock({
+      rawSymbol: symbol,
+      config: req.body?.config,
+      weights: req.body?.weights,
+      includeAllTimeframes: true,
+    });
+    const explanation = await generateBtstAiExplanation(setup);
+    res.json({ uid: req.user?.uid, symbol, explanation });
+  } catch (err) {
+    const status = err instanceof GeminiServiceError ? err.status : 502;
+    res.status(status).json({ error: err instanceof Error ? err.message : 'BTST AI explanation failed.' });
+  }
+});
+
+// --- Intraday Engine Routes ---
+app.get('/api/intraday/sentiment', async (_req, res) => {
+  try {
+    const data = await fetchIntradayMarketOverview();
+    res.json(data);
+  } catch (err) {
+    res.status(502).json({ error: err instanceof Error ? err.message : 'Failed to load intraday market regime.' });
+  }
+});
+
+app.post('/api/intraday/analyze', async (req, res) => {
+  try {
+    const symbol = await resolveSymbolInput(String(req.body?.symbol ?? 'RELIANCE.NS'));
+    if (!isValidSymbolFormat(symbol)) {
+      res.status(400).json({ error: 'Invalid NSE/BSE equity symbol.' });
+      return;
+    }
+    const result = await analyzeSingleIntradayStock({
+      rawSymbol: symbol,
+      config: req.body?.config,
+      weights: req.body?.weights,
+      simulateStale: Boolean(req.body?.simulateStale),
+      includeAllTimeframes: req.body?.includeAllTimeframes !== false,
+      accountCapitalInr: req.body?.accountCapitalInr !== undefined ? Number(req.body.accountCapitalInr) : undefined,
+      riskPerTradePct: req.body?.riskPerTradePct !== undefined ? Number(req.body.riskPerTradePct) : undefined,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(502).json({ error: err instanceof Error ? err.message : 'Intraday analysis failed.' });
+  }
+});
+
+app.post('/api/intraday/scan', async (req, res) => {
+  try {
+    const data = await runIntradayUniverseScan({
+      config: req.body?.config,
+      weights: req.body?.weights,
+      limit: Math.min(25, Math.max(8, Number(req.body?.limit ?? 20))),
+      offset: Math.max(0, Number(req.body?.offset ?? 0)),
+      accountCapitalInr: req.body?.accountCapitalInr !== undefined ? Number(req.body.accountCapitalInr) : undefined,
+      riskPerTradePct: req.body?.riskPerTradePct !== undefined ? Number(req.body.riskPerTradePct) : undefined,
+    });
+    res.json(data);
+  } catch (err) {
+    res.status(502).json({ error: err instanceof Error ? err.message : 'Intraday universe scan failed.' });
+  }
+});
+
+app.post('/api/intraday/risk', (req, res) => {
+  try {
+    const input = req.body as Partial<IntradayRiskInput>;
+    const result = calculateIntradayCapitalRisk({
+      accountCapitalInr: Number(input.accountCapitalInr ?? 500_000),
+      availableMarginInr: Number(input.availableMarginInr ?? input.accountCapitalInr ?? 500_000),
+      riskPerTradePct: Number(input.riskPerTradePct ?? 1.0),
+      direction: input.direction === 'SELL' ? 'SELL' : 'BUY',
+      entryPrice: Number(input.entryPrice ?? 0),
+      stopLossPrice: Number(input.stopLossPrice ?? 0),
+      targetPrice: Number(input.targetPrice ?? 0),
+      atr14: input.atr14 ?? null,
+      maxDailyLossPct: Number(input.maxDailyLossPct ?? 3.0),
+      realizedDailyPnlInr: Number(input.realizedDailyPnlInr ?? 0),
+      consecutiveLosses: Number(input.consecutiveLosses ?? 0),
+      maxConsecutiveLosses: Number(input.maxConsecutiveLosses ?? 3),
+      tradesTakenToday: Number(input.tradesTakenToday ?? 0),
+      maxDailyTrades: Number(input.maxDailyTrades ?? 6),
+      openPositionsCount: Number(input.openPositionsCount ?? 0),
+      maxSimultaneousPositions: Number(input.maxSimultaneousPositions ?? 4),
+      sameSectorExposurePct: Number(input.sameSectorExposurePct ?? 0),
+      maxCorrelatedSectorPct: Number(input.maxCorrelatedSectorPct ?? 30),
+      maxLeverageMultiple: Number(input.maxLeverageMultiple ?? 1),
+      slippagePct: Number(input.slippagePct ?? 0.05),
+      killSwitchEngaged: Boolean(input.killSwitchEngaged),
+      recentSignalSymbols: Array.isArray(input.recentSignalSymbols) ? input.recentSignalSymbols : [],
+      symbol: typeof input.symbol === 'string' ? input.symbol : undefined,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Invalid intraday risk inputs.' });
+  }
+});
+
+app.post('/api/intraday/backtest', async (req, res) => {
+  try {
+    const body = req.body as Partial<IntradayBacktestRequest>;
+    const symbol = await resolveSymbolInput(String(body.symbol ?? 'RELIANCE.NS'));
+    if (!isValidSymbolFormat(symbol)) {
+      res.status(400).json({ error: 'Invalid NSE/BSE equity symbol.' });
+      return;
+    }
+    const interval = (['1d', '1h', '30m', '15m', '5m'].includes(String(body.interval))
+      ? body.interval
+      : '15m') as IntradayBacktestRequest['interval'];
+    // Yahoo limits <1h ranges to 1mo–60d; use safe range compatible with interval
+    let range: IntradayBacktestRequest['range'] =
+      body.range === '5y' || body.range === '2y' || body.range === '1y' || body.range === '6mo' || body.range === '3mo' || body.range === '1mo'
+        ? body.range
+        : interval === '1d'
+          ? '2y'
+          : interval === '1h'
+            ? '1y'
+            : '1mo';
+    if ((interval === '5m' || interval === '15m' || interval === '30m') && ['1y', '2y', '5y', '6mo', '3mo'].includes(range)) {
+      range = '1mo';
+    }
+    const chartRange: ChartRange =
+      range === '5y' || range === '2y' || range === '1y' || range === '6mo' || range === '3mo' || range === '1mo'
+        ? range
+        : '1mo';
+    const { candles } = await fetchChartCandles(symbol, chartRange, interval as ChartInterval);
+    const result = runIntradayBacktest(candles, {
+      symbol,
+      strategy: body.strategy ?? 'ALL',
+      interval,
+      range,
+      initialCapital: Math.max(10_000, Number(body.initialCapital ?? 500_000)),
+      riskPerTradePct: Math.min(5, Math.max(0.25, Number(body.riskPerTradePct ?? 1.0))),
+      slippageBps: Math.min(100, Math.max(0, Number(body.slippageBps ?? 5))),
+      minScoreThreshold: Number(body.minScoreThreshold ?? 75),
+      trailingMethod: body.trailingMethod ?? 'VWAP_TRAIL',
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Intraday backtest failed.' });
+  }
+});
+
+app.post('/api/intraday/exit-monitor', (req, res) => {
+  try {
+    const positions = Array.isArray(req.body?.positions)
+      ? (req.body.positions as IntradayExitPositionInput[])
+      : [];
+    const squareOffDeadlineActive = Boolean(req.body?.squareOffDeadlineActive);
+    const trailingParam = Number(req.body?.trailingParam ?? 1.0);
+    res.json({ items: evaluateIntradayExitSignals(positions, squareOffDeadlineActive, trailingParam) });
+  } catch (err) {
+    res.status(400).json({ error: err instanceof Error ? err.message : 'Intraday exit monitor failed.' });
+  }
+});
+
+app.post('/api/intraday/ai-explain', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const symbol = await resolveSymbolInput(String(req.body?.symbol ?? 'RELIANCE.NS'));
+    if (!isValidSymbolFormat(symbol)) {
+      res.status(400).json({ error: 'Invalid NSE/BSE equity symbol.' });
+      return;
+    }
+    const setup = await analyzeSingleIntradayStock({
+      rawSymbol: symbol,
+      config: req.body?.config,
+      weights: req.body?.weights,
+      includeAllTimeframes: true,
+    });
+    const explanation = await generateIntradayAiExplanation(setup);
+    res.json({ uid: req.user?.uid, symbol, explanation });
+  } catch (err) {
+    const status = err instanceof GeminiServiceError ? err.status : 502;
+    res.status(status).json({ error: err instanceof Error ? err.message : 'Intraday AI explanation failed.' });
   }
 });
 

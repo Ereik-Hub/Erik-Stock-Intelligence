@@ -79,6 +79,13 @@ import {
   type IndicatorSetting,
 } from './chartTypes.ts';
 
+export interface ChartTradeLevelLine {
+  label: string;
+  price: number;
+  color: string;
+  lineStyle?: 'solid' | 'dashed' | 'dotted';
+}
+
 interface ComprehensiveChartProps {
   symbol: string;
   liveQuote?: QuoteSnapshot | null;
@@ -86,6 +93,7 @@ interface ComprehensiveChartProps {
   onToggleLiveSync?: () => void;
   height?: number;
   compact?: boolean;
+  tradeLevelLines?: ChartTradeLevelLine[];
   onExpandFull?: () => void;
   onClose?: () => void;
   onQuoteSync?: (quote: QuoteSnapshot, depth: MarketDepthSnapshot | null) => void;
@@ -183,6 +191,7 @@ export const ComprehensiveChart: React.FC<ComprehensiveChartProps> = ({
   onToggleLiveSync,
   height = 540,
   compact = false,
+  tradeLevelLines,
   onExpandFull,
   onClose,
   onQuoteSync,
@@ -247,6 +256,7 @@ export const ComprehensiveChart: React.FC<ComprehensiveChartProps> = ({
   drawingsRef.current = drawings;
   const draftRef = useRef<ChartDrawing | null>(draftDrawing);
   draftRef.current = draftDrawing;
+  const activeTradePriceLinesRef = useRef<IPriceLine[]>([]);
 
   // Watch dark/light class
   useEffect(() => {
@@ -1183,6 +1193,14 @@ export const ComprehensiveChart: React.FC<ComprehensiveChartProps> = ({
 
     return () => {
       ro.disconnect();
+      for (const pl of activeTradePriceLinesRef.current) {
+        try {
+          mainSeries.removePriceLine(pl);
+        } catch {
+          // ignore
+        }
+      }
+      activeTradePriceLinesRef.current = [];
       for (const item of overlaysReg) {
         for (const pl of item.priceLines) {
           try {
@@ -1208,6 +1226,42 @@ export const ComprehensiveChart: React.FC<ComprehensiveChartProps> = ({
     pushSeriesData,
     recomputeProjectedDrawings,
   ]);
+
+  // Sync optional trade/pattern horizontal price lines in-place (zero chart flicker)
+  useEffect(() => {
+    const mainSeries = mainSeriesRef.current;
+    if (!mainSeries) return;
+    while (activeTradePriceLinesRef.current.length > 0) {
+      const old = activeTradePriceLinesRef.current.pop();
+      if (old) {
+        try {
+          mainSeries.removePriceLine(old);
+        } catch {
+          // ignore
+        }
+      }
+    }
+    if (!tradeLevelLines || tradeLevelLines.length === 0) return;
+    for (const lvl of tradeLevelLines) {
+      if (!Number.isFinite(lvl.price) || lvl.price <= 0) continue;
+      const lineStyle =
+        lvl.lineStyle === 'solid'
+          ? LineStyle.Solid
+          : lvl.lineStyle === 'dotted'
+            ? LineStyle.Dotted
+            : LineStyle.Dashed;
+      activeTradePriceLinesRef.current.push(
+        mainSeries.createPriceLine({
+          price: lvl.price,
+          color: lvl.color,
+          lineWidth: 1,
+          lineStyle,
+          axisLabelVisible: true,
+          title: lvl.label,
+        }),
+      );
+    }
+  }, [tradeLevelLines, hasCandles, symbol, interval, chartStyle, isDark]);
 
   // Effect 2: Update activeTool scroll behavior & height in-place without recreating canvas
   useEffect(() => {
