@@ -132,18 +132,18 @@ export const AngelOneConnectionPanel: React.FC<{
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+          <h1 className="font-display text-2xl sm:text-3xl font-normal tracking-[-0.015em] text-[#17191C] dark:text-[#E7E7E7]">
             Angel One SmartAPI Live Data Gateway
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Hybrid real-time NSE/BSE quotes & 5-level market depth · Adjusted historical fallback · Server-isolated credentials
+          <p className="text-xs text-[#777B86] dark:text-[#898989] mt-1">
+            Hybrid real-time NSE/BSE quotes &amp; 5-level market depth · Adjusted historical fallback · Server-isolated credentials
           </p>
         </div>
         <button
           type="button"
           onClick={onRefreshStatus}
           disabled={loading}
-          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
+          className="steep-pill-ghost px-4 py-2 text-xs font-medium disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>Check Gateway Status</span>
@@ -152,10 +152,10 @@ export const AngelOneConnectionPanel: React.FC<{
 
       {/* Connection Status Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-4 bg-white dark:bg-slate-900">
-          <div className="text-xs text-slate-500 dark:text-slate-400">Active Feed Mode</div>
+        <div className="steep-surface p-5">
+          <div className="text-xs text-[#777B86] dark:text-[#898989]">Active Feed Mode</div>
           <div
-            className={`mt-1.5 text-sm font-semibold ${
+            className={`mt-2 text-sm font-medium ${
               status?.connected
                 ? 'text-emerald-700 dark:text-emerald-400'
                 : 'text-amber-700 dark:text-amber-400'
@@ -164,23 +164,23 @@ export const AngelOneConnectionPanel: React.FC<{
             {status?.connected ? 'Angel One Live Hybrid' : 'Yahoo Exchange Fallback'}
           </div>
         </div>
-        <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-4 bg-white dark:bg-slate-900">
-          <div className="text-xs text-slate-500 dark:text-slate-400">Server Secrets Status</div>
-          <div className="mt-1.5 text-sm font-semibold font-mono-tabular text-slate-900 dark:text-slate-100">
+        <div className="steep-surface p-5">
+          <div className="text-xs text-[#777B86] dark:text-[#898989]">Server Secrets Status</div>
+          <div className="mt-2 text-sm font-medium font-mono-tabular text-[#17191C] dark:text-[#E7E7E7]">
             {status
               ? `${requiredConfiguredCount}/3 Required${status.autoTotpConfigured ? ' + Auto-TOTP' : ''}`
               : 'Checking...'}
           </div>
         </div>
-        <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-4 bg-white dark:bg-slate-900">
-          <div className="text-xs text-slate-500 dark:text-slate-400">Broker Client / Session</div>
-          <div className="mt-1.5 text-sm font-semibold font-mono-tabular text-slate-900 dark:text-slate-100">
+        <div className="steep-surface p-5">
+          <div className="text-xs text-[#777B86] dark:text-[#898989]">Broker Client / Session</div>
+          <div className="mt-2 text-sm font-medium font-mono-tabular text-[#17191C] dark:text-[#E7E7E7]">
             {status?.maskedClientCode ? `${status.maskedClientCode}` : 'Not Linked'}
           </div>
         </div>
-        <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-4 bg-white dark:bg-slate-900">
-          <div className="text-xs text-slate-500 dark:text-slate-400">Scrip Master Map / Expiry</div>
-          <div className="mt-1.5 text-sm font-semibold font-mono-tabular text-slate-900 dark:text-slate-100">
+        <div className="steep-surface p-5">
+          <div className="text-xs text-[#777B86] dark:text-[#898989]">Scrip Master Map / Expiry</div>
+          <div className="mt-2 text-sm font-medium font-mono-tabular text-[#17191C] dark:text-[#E7E7E7]">
             {status?.connected
               ? `${status.scripMasterCount.toLocaleString('en-IN')} scrips · 05:00 IST`
               : '05:00 IST Daily Reset'}
@@ -190,64 +190,64 @@ export const AngelOneConnectionPanel: React.FC<{
 
       {/* Interactive Session Control & Secret Readiness */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-5 bg-white dark:bg-slate-900 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <KeyRound className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+        <div className="steep-panel p-6 space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-[#E7E8EA] dark:border-white/[0.05]">
+            <h2 className="font-display text-lg font-normal text-[#17191C] dark:text-[#E7E7E7] flex items-center gap-2">
+              <KeyRound className="w-4 h-4 text-[#777B86] dark:text-[#A0A0A0]" />
               <span>Daily SmartAPI Session Activation</span>
             </h2>
-            <span className="text-xs text-slate-500 font-mono-tabular">
+            <span className="text-xs text-[#777B86] dark:text-[#898989] font-mono-tabular">
               {status?.connected ? 'Session Active' : 'Session Inactive'}
             </span>
           </div>
 
           {actionError && (
-            <div className="p-3 border border-red-200 dark:border-red-900 rounded-md bg-red-50/70 dark:bg-red-950/20 text-xs text-red-700 dark:text-red-400">
+            <div className="p-3.5 border border-red-200 dark:border-red-500/30 rounded-[16px] bg-red-50/70 dark:bg-red-950/20 text-xs text-red-700 dark:text-red-400">
               {actionError}
             </div>
           )}
 
           {actionSuccess && (
-            <div className="p-3 border border-emerald-200 dark:border-emerald-900 rounded-md bg-emerald-50/70 dark:bg-emerald-950/20 text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
+            <div className="p-3.5 border border-emerald-200 dark:border-emerald-500/30 rounded-[16px] bg-emerald-50/70 dark:bg-emerald-950/20 text-xs text-emerald-700 dark:text-emerald-400 flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{actionSuccess}</span>
             </div>
           )}
 
           {status?.lastError && !actionError && (
-            <div className="p-3 border border-amber-200 dark:border-amber-900 rounded-md bg-amber-50/70 dark:bg-amber-950/20 text-xs text-amber-800 dark:text-amber-300">
+            <div className="p-3.5 border border-amber-200 dark:border-amber-500/30 rounded-[16px] bg-amber-50/70 dark:bg-amber-950/20 text-xs text-amber-800 dark:text-amber-300">
               Last gateway notice: {status.lastError}
             </div>
           )}
 
           {!isSignedIn ? (
-            <div className="space-y-3 text-xs text-slate-600 dark:text-slate-300">
+            <div className="space-y-3 text-xs text-[#777B86] dark:text-[#A0A0A0]">
               <p>
                 Sign in with your Platform Admin account to activate or disconnect the server-side Angel One live session.
               </p>
               <button
                 type="button"
                 onClick={onSignIn}
-                className="px-4 py-2 text-xs font-medium bg-blue-700 text-white rounded-md hover:bg-blue-800 whitespace-nowrap"
+                className="steep-pill-primary px-5 py-2.5 text-xs font-medium"
               >
                 Sign In with Google
               </button>
             </div>
           ) : userRole !== 'admin' ? (
-            <div className="p-3.5 border border-slate-200 dark:border-slate-800 rounded-md text-xs text-slate-600 dark:text-slate-300 space-y-3">
+            <div className="p-4 border border-[#E7E8EA] dark:border-white/[0.06] rounded-[16px] bg-white dark:bg-[#121212] text-xs text-[#777B86] dark:text-[#A0A0A0] space-y-3">
               <div className="flex items-start gap-2">
-                <Lock className="w-4 h-4 shrink-0 mt-0.5 text-slate-500" />
+                <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[#777B86] dark:text-[#898989]" />
                 <span>
-                  Signed in as <strong>{userEmail || 'Unknown'}</strong> (role: <strong>{userRole}</strong>). Only the
-                  designated Platform Admin can unlock or disconnect the shared Angel One SmartAPI session. Live fallback
-                  and research modules remain fully active.
+                  Signed in as <strong className="text-[#17191C] dark:text-[#E7E7E7]">{userEmail || 'Unknown'}</strong> (role:{' '}
+                  <strong className="text-[#17191C] dark:text-[#E7E7E7]">{userRole}</strong>). Only the designated Platform Admin can
+                  unlock or disconnect the shared Angel One SmartAPI session. Live fallback and research modules remain fully active.
                 </span>
               </div>
               {onResyncProfile && (
                 <button
                   type="button"
                   onClick={() => onResyncProfile()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
+                  className="steep-pill-ghost px-3.5 py-1.5 text-xs font-medium"
                 >
                   <RefreshCw className="w-3 h-3" />
                   <span>Re-sync Admin Role</span>
@@ -256,17 +256,17 @@ export const AngelOneConnectionPanel: React.FC<{
             </div>
           ) : status?.connected ? (
             <div className="space-y-4 text-xs">
-              <div className="p-3.5 border border-emerald-200 dark:border-emerald-900 rounded-md bg-emerald-50/40 dark:bg-emerald-950/20 space-y-1 font-mono-tabular">
+              <div className="p-4 border border-emerald-200 dark:border-emerald-500/25 rounded-[16px] bg-emerald-50/40 dark:bg-emerald-950/15 space-y-1.5 font-mono-tabular">
                 <div className="text-emerald-800 dark:text-emerald-300 font-sans font-medium">
                   Live Angel One SmartAPI Session Running
                 </div>
-                <div className="text-slate-600 dark:text-slate-300">
+                <div className="text-[#777B86] dark:text-[#A0A0A0]">
                   Connected At: {status.connectedAt ? new Date(status.connectedAt).toLocaleString('en-IN') : '—'}
                 </div>
-                <div className="text-slate-600 dark:text-slate-300">
+                <div className="text-[#777B86] dark:text-[#A0A0A0]">
                   Expires: {status.sessionExpiresAt ? new Date(status.sessionExpiresAt).toLocaleString('en-IN') : '05:00 IST'}
                 </div>
-                <div className="text-slate-600 dark:text-slate-300">
+                <div className="text-[#777B86] dark:text-[#A0A0A0]">
                   Mapped NSE/BSE Instruments: {status.scripMasterCount.toLocaleString('en-IN')}
                 </div>
               </div>
@@ -276,7 +276,7 @@ export const AngelOneConnectionPanel: React.FC<{
                   type="button"
                   onClick={handleRefreshScrips}
                   disabled={submitting}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 whitespace-nowrap"
+                  className="steep-pill-ghost px-4 py-2 text-xs font-medium disabled:opacity-50"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${submitting ? 'animate-spin' : ''}`} />
                   <span>Reload Scrip Master</span>
@@ -285,7 +285,7 @@ export const AngelOneConnectionPanel: React.FC<{
                   type="button"
                   onClick={handleDisconnect}
                   disabled={submitting}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-red-200 dark:border-red-900 text-red-700 dark:text-red-400 rounded-md hover:bg-red-50 dark:hover:bg-red-950/30 disabled:opacity-50 whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium border border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-400 rounded-full hover:bg-red-50 dark:hover:bg-red-950/30 disabled:opacity-50 whitespace-nowrap"
                 >
                   <Unplug className="w-3.5 h-3.5" />
                   <span>Disconnect Session</span>
@@ -294,7 +294,7 @@ export const AngelOneConnectionPanel: React.FC<{
             </div>
           ) : (
             <form onSubmit={handleTotpConnect} className="space-y-4">
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              <p className="text-xs text-[#777B86] dark:text-[#A0A0A0] leading-relaxed">
                 Your SmartAPI Key, Client Code, PIN, and optional TOTP Secret stay exclusively in server Secrets.
                 {status?.autoTotpConfigured
                   ? ' Auto-TOTP is configured — click Connect Daily Session directly, or enter a manual 6-digit code.'
@@ -309,12 +309,12 @@ export const AngelOneConnectionPanel: React.FC<{
                   onChange={(e) => setTotp(e.target.value.replace(/\D/g, '').slice(0, 6))}
                   placeholder={status?.autoTotpConfigured ? 'TOTP (auto-generated)' : '6-digit TOTP'}
                   aria-label="Angel One 6-digit TOTP code"
-                  className="w-44 px-3 py-2 text-sm font-mono-tabular tracking-widest border border-slate-200 dark:border-slate-700 rounded-md bg-white dark:bg-slate-950 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  className="w-48 px-4 py-2 text-sm font-mono-tabular tracking-widest border border-[#E7E8EA] dark:border-white/[0.08] rounded-full bg-white dark:bg-[#121212] text-[#17191C] dark:text-[#E7E7E7] focus:outline-none focus:ring-2 focus:ring-white/20"
                 />
                 <button
                   type="submit"
                   disabled={submitting || !status?.configured}
-                  className="px-4 py-2 text-xs font-medium bg-blue-700 text-white rounded-md hover:bg-blue-800 disabled:opacity-50 whitespace-nowrap"
+                  className="steep-pill-primary px-5 py-2 text-xs font-medium disabled:opacity-50"
                 >
                   {submitting
                     ? 'Authenticating...'
@@ -337,34 +337,34 @@ export const AngelOneConnectionPanel: React.FC<{
         </div>
 
         {/* Server Environment Secrets Readiness */}
-        <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-5 bg-white dark:bg-slate-900 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+        <div className="steep-panel p-6 space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-[#E7E8EA] dark:border-white/[0.05]">
+            <h2 className="font-display text-lg font-normal text-[#17191C] dark:text-[#E7E7E7]">
               Server Secrets Readiness Checklist
             </h2>
-            <span className="text-xs text-slate-500">Zero client exposure</span>
+            <span className="text-xs text-[#777B86] dark:text-[#898989]">Zero client exposure</span>
           </div>
 
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="divide-y divide-[#E7E8EA] dark:divide-white/[0.05]">
             {ANGEL_SECRET_VARS.map((item) => {
               const isConfigured = status?.configuredKeys.includes(item.name) ?? false;
               return (
-                <div key={item.name} className="py-2.5 flex items-start justify-between gap-3 text-xs">
+                <div key={item.name} className="py-3 flex items-start justify-between gap-3 text-xs">
                   <div>
-                    <div className="font-mono-tabular font-semibold text-slate-900 dark:text-slate-100">
+                    <div className="font-mono-tabular font-medium text-[#17191C] dark:text-[#E7E7E7]">
                       {item.name}
                       {item.optional && (
-                        <span className="ml-1.5 font-sans font-normal text-slate-400">(optional)</span>
+                        <span className="ml-1.5 font-sans font-normal text-[#777B86] dark:text-[#898989]">(optional)</span>
                       )}
                     </div>
-                    <div className="text-slate-500 dark:text-slate-400 mt-0.5">{item.hint}</div>
+                    <div className="text-[#777B86] dark:text-[#898989] mt-0.5">{item.hint}</div>
                   </div>
                   <span
                     className={`font-medium shrink-0 ${
                       isConfigured
                         ? 'text-emerald-700 dark:text-emerald-400'
                         : item.optional
-                          ? 'text-slate-400'
+                          ? 'text-[#777B86] dark:text-[#898989]'
                           : 'text-amber-700 dark:text-amber-400'
                     }`}
                   >
@@ -378,39 +378,39 @@ export const AngelOneConnectionPanel: React.FC<{
       </div>
 
       {/* Step-by-Step Setup Guide */}
-      <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-5 bg-white dark:bg-slate-900 space-y-4">
-        <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+      <div className="steep-panel p-6 space-y-4">
+        <h2 className="font-display text-lg font-normal text-[#17191C] dark:text-[#E7E7E7]">
           Step-by-Step Guide: Connecting Your Angel One SmartAPI Account
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-          <div className="border border-slate-200 dark:border-slate-800 rounded-md p-4 space-y-1.5">
-            <div className="font-semibold text-slate-900 dark:text-slate-100">01. Create SmartAPI App</div>
-            <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-              Sign in at <strong>smartapi.angelbroking.com</strong>, create a Market Data / Trading app under{' '}
-              <strong>My Profile → Create an app</strong>, and copy your <strong>API Key</strong>.
+          <div className="border border-[#E7E8EA] dark:border-white/[0.06] bg-white dark:bg-[#121212] rounded-[16px] p-4 space-y-1.5">
+            <div className="font-medium text-[#17191C] dark:text-[#E7E7E7]">01. Create SmartAPI App</div>
+            <p className="text-[#777B86] dark:text-[#A0A0A0] leading-relaxed">
+              Sign in at <strong className="text-[#17191C] dark:text-[#E7E7E7]">smartapi.angelbroking.com</strong>, create a Market Data / Trading app under{' '}
+              <strong className="text-[#17191C] dark:text-[#E7E7E7]">My Profile → Create an app</strong>, and copy your <strong className="text-[#17191C] dark:text-[#E7E7E7]">API Key</strong>.
             </p>
           </div>
-          <div className="border border-slate-200 dark:border-slate-800 rounded-md p-4 space-y-1.5">
-            <div className="font-semibold text-slate-900 dark:text-slate-100">02. Enable TOTP &amp; Save Secret</div>
-            <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-              Visit <strong>smartapi.angelbroking.com/enable-totp</strong>, scan the QR into your authenticator app, or copy
-              the Base32 <strong>Secret Key</strong> for hands-free automatic daily sessions.
+          <div className="border border-[#E7E8EA] dark:border-white/[0.06] bg-white dark:bg-[#121212] rounded-[16px] p-4 space-y-1.5">
+            <div className="font-medium text-[#17191C] dark:text-[#E7E7E7]">02. Enable TOTP &amp; Save Secret</div>
+            <p className="text-[#777B86] dark:text-[#A0A0A0] leading-relaxed">
+              Visit <strong className="text-[#17191C] dark:text-[#E7E7E7]">smartapi.angelbroking.com/enable-totp</strong>, scan the QR into your authenticator app, or copy
+              the Base32 <strong className="text-[#17191C] dark:text-[#E7E7E7]">Secret Key</strong> for hands-free automatic daily sessions.
             </p>
           </div>
-          <div className="border border-slate-200 dark:border-slate-800 rounded-md p-4 space-y-1.5">
-            <div className="font-semibold text-slate-900 dark:text-slate-100">03. Add Server Secrets</div>
-            <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-              Open AI Studio <strong>Settings → Secrets</strong> and add{' '}
+          <div className="border border-[#E7E8EA] dark:border-white/[0.06] bg-white dark:bg-[#121212] rounded-[16px] p-4 space-y-1.5">
+            <div className="font-medium text-[#17191C] dark:text-[#E7E7E7]">03. Add Server Secrets</div>
+            <p className="text-[#777B86] dark:text-[#A0A0A0] leading-relaxed">
+              Open AI Studio <strong className="text-[#17191C] dark:text-[#E7E7E7]">Settings → Secrets</strong> and add{' '}
               <span className="font-mono-tabular">ANGEL_API_KEY</span>,{' '}
               <span className="font-mono-tabular">ANGEL_CLIENT_CODE</span>,{' '}
               <span className="font-mono-tabular">ANGEL_PIN</span>, and optionally{' '}
               <span className="font-mono-tabular">ANGEL_TOTP_SECRET</span>.
             </p>
           </div>
-          <div className="border border-slate-200 dark:border-slate-800 rounded-md p-4 space-y-1.5">
-            <div className="font-semibold text-slate-900 dark:text-slate-100">04. Connect Live Hybrid Feed</div>
-            <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-              Click <strong>Connect Daily Session</strong> (or let <span className="font-mono-tabular">ANGEL_TOTP_SECRET</span>{' '}
+          <div className="border border-[#E7E8EA] dark:border-white/[0.06] bg-white dark:bg-[#121212] rounded-[16px] p-4 space-y-1.5">
+            <div className="font-medium text-[#17191C] dark:text-[#E7E7E7]">04. Connect Live Hybrid Feed</div>
+            <p className="text-[#777B86] dark:text-[#A0A0A0] leading-relaxed">
+              Click <strong className="text-[#17191C] dark:text-[#E7E7E7]">Connect Daily Session</strong> (or let <span className="font-mono-tabular">ANGEL_TOTP_SECRET</span>{' '}
               auto-connect). Yahoo historical candles merge seamlessly with live Angel One LTP &amp; 5-level depth.
             </p>
           </div>
@@ -427,12 +427,12 @@ export const MarketDepthPanel: React.FC<{
 }> = ({ depth, symbol, onOpenAngelGuide }) => {
   if (!depth) {
     return (
-      <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-5 bg-white dark:bg-slate-900 flex flex-wrap items-center justify-between gap-4">
+      <div className="steep-panel p-6 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+          <h3 className="text-sm font-medium text-[#17191C] dark:text-[#E7E7E7]">
             5-Level Exchange Order Book Depth {symbol ? `· ${symbol}` : ''}
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-[#777B86] dark:text-[#898989]">
             Order-book bid/ask ladders and circuit limits activate automatically once Angel One SmartAPI is
             connected. ERIK continues computing technicals and fundamentals via Yahoo adjusted history.
           </p>
@@ -441,7 +441,7 @@ export const MarketDepthPanel: React.FC<{
           <button
             type="button"
             onClick={onOpenAngelGuide}
-            className="px-3.5 py-2 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
+            className="steep-pill-ghost px-4 py-2 text-xs font-medium"
           >
             Open Angel One Setup Guide
           </button>
@@ -460,20 +460,20 @@ export const MarketDepthPanel: React.FC<{
   );
 
   return (
-    <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-5 bg-white dark:bg-slate-900 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+    <div className="steep-panel p-6 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#E7E8EA] dark:border-white/[0.05]">
         <div>
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+          <h3 className="text-sm font-medium text-[#17191C] dark:text-[#E7E7E7]">
             5-Level Order Book Depth · {depth.tradingSymbol} ({depth.exchangeSegment.toUpperCase()})
           </h3>
-          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-mono-tabular">
+          <div className="text-xs text-[#777B86] dark:text-[#898989] mt-0.5 font-mono-tabular">
             Spread: {depth.spreadInr !== null ? `₹${depth.spreadInr.toFixed(2)} (${depth.spreadBps} bps)` : '—'}
             {depth.lowerCircuitLimit !== null && depth.upperCircuitLimit !== null
               ? ` · Circuits ₹${depth.lowerCircuitLimit.toFixed(2)} – ₹${depth.upperCircuitLimit.toFixed(2)}`
               : ''}
           </div>
         </div>
-        <div className="text-xs font-mono-tabular text-slate-500 dark:text-slate-400">
+        <div className="text-xs font-mono-tabular text-[#777B86] dark:text-[#898989]">
           Angel One Live · {new Date(depth.timestamp).toLocaleTimeString('en-IN')}
         </div>
       </div>
@@ -488,7 +488,7 @@ export const MarketDepthPanel: React.FC<{
             Total Asks: {depth.totalSellQty.toLocaleString('en-IN')} ({sellPct}%)
           </span>
         </div>
-        <div className="h-2 w-full rounded overflow-hidden flex bg-slate-100 dark:bg-slate-800">
+        <div className="h-2 w-full rounded-full overflow-hidden flex bg-[#E7E8EA] dark:bg-white/[0.08]">
           <div className="bg-emerald-600 dark:bg-emerald-500 h-full" style={{ width: `${buyPct}%` }} />
           <div className="bg-red-600 dark:bg-red-500 h-full" style={{ width: `${sellPct}%` }} />
         </div>
@@ -496,22 +496,22 @@ export const MarketDepthPanel: React.FC<{
 
       {/* 5-Level Ladder Table */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="overflow-x-auto border border-slate-100 dark:border-slate-800 rounded-md">
+        <div className="overflow-x-auto border border-[#E7E8EA] dark:border-white/[0.06] rounded-[16px] bg-white dark:bg-[#121212]">
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-500">
-                <th className="text-left py-2 px-3 font-medium">Bid Qty</th>
-                <th className="text-right py-2 px-2 font-medium">Orders</th>
-                <th className="text-right py-2 px-3 font-medium">Bid Price</th>
+              <tr className="border-b border-[#E7E8EA] dark:border-white/[0.06] text-[#777B86] dark:text-[#898989]">
+                <th className="text-left py-2.5 px-3 font-medium">Bid Qty</th>
+                <th className="text-right py-2.5 px-2 font-medium">Orders</th>
+                <th className="text-right py-2.5 px-3 font-medium">Bid Price</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-mono-tabular">
+            <tbody className="divide-y divide-[#E7E8EA] dark:divide-white/[0.05] font-mono-tabular">
               {depth.bids.map((b, i) => (
                 <tr key={i} className="relative">
-                  <td className="py-1.5 px-3 text-slate-700 dark:text-slate-300">
+                  <td className="py-1.5 px-3 text-[#17191C] dark:text-[#E7E7E7]">
                     {b.quantity.toLocaleString('en-IN')}
                   </td>
-                  <td className="py-1.5 px-2 text-right text-slate-500">{b.orders}</td>
+                  <td className="py-1.5 px-2 text-right text-[#777B86] dark:text-[#898989]">{b.orders}</td>
                   <td className="py-1.5 px-3 text-right font-semibold text-emerald-700 dark:text-emerald-400">
                     ₹{b.price.toFixed(2)}
                   </td>
@@ -519,7 +519,7 @@ export const MarketDepthPanel: React.FC<{
               ))}
               {depth.bids.length === 0 && (
                 <tr>
-                  <td colSpan={3} className="py-3 px-3 text-center text-slate-400">
+                  <td colSpan={3} className="py-3 px-3 text-center text-[#777B86] dark:text-[#898989]">
                     No active bid levels returned
                   </td>
                 </tr>
@@ -528,16 +528,16 @@ export const MarketDepthPanel: React.FC<{
           </table>
         </div>
 
-        <div className="overflow-x-auto border border-slate-100 dark:border-slate-800 rounded-md">
+        <div className="overflow-x-auto border border-[#E7E8EA] dark:border-white/[0.06] rounded-[16px] bg-white dark:bg-[#121212]">
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-500">
-                <th className="text-left py-2 px-3 font-medium">Ask Price</th>
-                <th className="text-right py-2 px-2 font-medium">Orders</th>
-                <th className="text-right py-2 px-3 font-medium">Ask Qty</th>
+              <tr className="border-b border-[#E7E8EA] dark:border-white/[0.06] text-[#777B86] dark:text-[#898989]">
+                <th className="text-left py-2.5 px-3 font-medium">Ask Price</th>
+                <th className="text-right py-2.5 px-2 font-medium">Orders</th>
+                <th className="text-right py-2.5 px-3 font-medium">Ask Qty</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-mono-tabular">
+            <tbody className="divide-y divide-[#E7E8EA] dark:divide-white/[0.05] font-mono-tabular">
               {depth.asks.map((a, i) => {
                 const widthPct = Math.round((a.quantity / maxRowQty) * 100);
                 return (
@@ -545,8 +545,8 @@ export const MarketDepthPanel: React.FC<{
                     <td className="py-1.5 px-3 font-semibold text-red-700 dark:text-red-400">
                       ₹{a.price.toFixed(2)}
                     </td>
-                    <td className="py-1.5 px-2 text-right text-slate-500">{a.orders}</td>
-                    <td className="py-1.5 px-3 text-right text-slate-700 dark:text-slate-300">
+                    <td className="py-1.5 px-2 text-right text-[#777B86] dark:text-[#898989]">{a.orders}</td>
+                    <td className="py-1.5 px-3 text-right text-[#17191C] dark:text-[#E7E7E7]">
                       {a.quantity.toLocaleString('en-IN')}
                     </td>
                   </tr>
@@ -554,7 +554,7 @@ export const MarketDepthPanel: React.FC<{
               })}
               {depth.asks.length === 0 && (
                 <tr>
-                  <td colSpan={3} className="py-3 px-3 text-center text-slate-400">
+                  <td colSpan={3} className="py-3 px-3 text-center text-[#777B86] dark:text-[#898989]">
                     No active ask levels returned
                   </td>
                 </tr>

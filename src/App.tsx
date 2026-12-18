@@ -28,6 +28,11 @@ import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { AngelOneConnectionPanel } from './components/AngelOnePanels.tsx';
 import type { HorizonScannerFilters } from './components/HorizonScannerPanel.tsx';
 import { QuickChartDrawer } from './components/QuickChartDrawer.tsx';
+import {
+  SteepBrandSymbol,
+  SteepEditorialClosingAndDirectory,
+  SteepEditorialOpening,
+} from './components/SteepArtwork.tsx';
 import { auth, logOut, signInWithGoogle } from './lib/firebase.ts';
 import {
   addPortfolioPosition,
@@ -191,6 +196,7 @@ function AppShell() {
   const [chartDrawerSymbol, setChartDrawerSymbol] = useState<string | null>(null);
   const liveTickInFlightRef = useRef(false);
   const overviewInFlightRef = useRef(false);
+  const workspaceRef = useRef<HTMLDivElement | null>(null);
 
   // Angel One SmartAPI Gateway State
   const [angelStatus, setAngelStatus] = useState<AngelOneStatusSummary | null>(null);
@@ -593,6 +599,14 @@ function AppShell() {
     setChartDrawerSymbol(sym);
   }, []);
 
+  const navigateWorkspaceModule = useCallback((mod: ModuleId, scrollToWorkspace = false) => {
+    setActiveModule(mod);
+    setMobileMenuOpen(false);
+    if (scrollToWorkspace) {
+      workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, []);
+
   const handlePublishReport = async () => {
     if (!authUser) {
       handleSignIn();
@@ -645,94 +659,103 @@ function AppShell() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      {/* Strict 3-Zone Top Bar Contract */}
-      <header className="sticky top-0 z-30 bg-white dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 h-14 flex items-center justify-between gap-8">
-        <div className="flex items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((v) => !v)}
-            className="lg:hidden p-1.5 rounded-md border border-slate-200 dark:border-slate-800"
-            aria-label="Toggle module navigation"
-          >
-            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-          </button>
-          <a
-            href="#top"
-            onClick={(e) => {
-              e.preventDefault();
-              setActiveModule('live_market');
-            }}
-            className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0"
-          >
-            ERIK Stock Intelligence
-          </a>
-        </div>
-
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
-          <button
-            type="button"
-            onClick={() => setActiveModule('live_market')}
-            className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
-          >
-            Market
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveModule('swing')}
-            className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
-          >
-            Horizons
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveModule('backtesting')}
-            className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
-          >
-            Quant Lab
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveModule('track_record')}
-            className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
-          >
-            Track Record
-          </button>
-        </nav>
-
-        <div className="shrink-0">
-          {authUser ? (
+    <div className="min-h-screen flex flex-col bg-white dark:bg-[#121212] text-[#17191C] dark:text-[#E7E7E7] overflow-x-clip">
+      {/* Steep Fixed 64px Frosted Navigation Bar */}
+      <header className="fixed top-0 left-0 right-0 z-40 h-16 px-5 bg-white/80 dark:bg-[#222222]/78 backdrop-blur-[15.6px] border-b border-[#E7E8EA] dark:border-white/[0.05] transition-all duration-500">
+        <div className="max-w-[1200px] h-full mx-auto flex items-center justify-between gap-8">
+          <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
-              onClick={() => logOut()}
-              className="px-3.5 py-1.5 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              className="lg:hidden w-8 h-8 inline-flex items-center justify-center rounded-full border border-[#E7E8EA] dark:border-white/[0.08] bg-white/60 dark:bg-[#1E1E1E]"
+              aria-label="Toggle module navigation"
             >
-              {profile?.displayName ?? authUser.email?.split('@')[0]} · Sign Out
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleSignIn}
-              className="px-4 py-2 text-xs font-medium bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-700 text-white rounded-md transition-colors whitespace-nowrap shrink-0"
+            <a
+              href="#top"
+              onClick={(e) => {
+                e.preventDefault();
+                setActiveModule('live_market');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="inline-flex items-center gap-2.5 text-[#17191C] dark:text-[#E7E7E7] whitespace-nowrap shrink-0"
             >
-              Sign In
-            </button>
-          )}
+              <SteepBrandSymbol className="w-5 h-5" />
+              <span className="font-display text-lg font-normal tracking-tight">
+                ERIK Stock Intelligence
+              </span>
+            </a>
+          </div>
+
+          <nav className="hidden md:flex items-center gap-2 text-[15px] font-normal text-[#777B86] dark:text-[#A0A0A0]">
+            {[
+              { id: 'live_market' as ModuleId, label: 'Market', active: activeModule === 'live_market' || activeModule === 'sector_rotation' || activeModule === 'fii_dii' || activeModule === 'news' || activeModule === 'angel_one' },
+              { id: 'swing' as ModuleId, label: 'Horizons', active: HORIZON_MODULES.includes(activeModule as HorizonId) },
+              { id: 'backtesting' as ModuleId, label: 'Quant Lab', active: activeModule === 'backtesting' || activeModule === 'risk_sizing' || activeModule === 'technicals' || activeModule === 'fundamentals' || activeModule === 'screener' },
+              { id: 'track_record' as ModuleId, label: 'Track Record', active: activeModule === 'track_record' || activeModule === 'portfolio' || activeModule === 'governance' },
+            ].map((navItem) => (
+              <button
+                key={navItem.id}
+                type="button"
+                onClick={() => navigateWorkspaceModule(navItem.id, true)}
+                className={`px-3.5 py-1.5 rounded-full transition-colors whitespace-nowrap shrink-0 ${
+                  navItem.active
+                    ? 'bg-[#17191C]/[0.06] dark:bg-white/[0.08] text-[#17191C] dark:text-[#E7E7E7]'
+                    : 'hover:text-[#17191C] dark:hover:text-white'
+                }`}
+              >
+                {navItem.label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="shrink-0">
+            {authUser ? (
+              <button
+                type="button"
+                onClick={() => logOut()}
+                className="steep-pill-ghost h-8 px-3.5 text-[14px] whitespace-nowrap shrink-0"
+              >
+                {profile?.displayName ?? authUser.email?.split('@')[0]} · Sign Out
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleSignIn}
+                className="steep-pill-primary h-8 px-4 text-[14px] font-normal whitespace-nowrap shrink-0"
+              >
+                Sign In
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
-      {/* Main Layout: Sidebar + Content */}
-      <div className="flex-1 flex relative">
+      {/* Fixed Header Offset + Steep Opening Editorial Stage */}
+      <div className="pt-16">
+        <SteepEditorialOpening
+          activeQuote={activeQuote}
+          indexedTotal={overview?.universeStats?.totalIndexed ?? searchIndexedTotal}
+          onExploreWorkspace={() =>
+            workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          }
+          onOpenActiveChart={() => openQuickChart(activeSymbol)}
+        />
+      </div>
+
+      {/* Main Live Trading Workspace: Sidebar + Content */}
+      <div id="live-workspace" ref={workspaceRef} className="flex-1 flex relative scroll-mt-16 overflow-x-clip">
         {/* Sidebar Navigation (250px) */}
         <aside
           className={`${
-            mobileMenuOpen ? 'block fixed inset-y-14 left-0 z-20 w-64 shadow-xl' : 'hidden'
-          } lg:block lg:w-64 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 overflow-y-auto`}
+            mobileMenuOpen ? 'block fixed inset-y-16 left-0 z-30 w-64 shadow-2xl' : 'hidden'
+          } lg:block lg:w-64 shrink-0 border-r border-[#E7E8EA] dark:border-white/[0.05] bg-[#FAFAFB] dark:bg-[#121212] overflow-y-auto`}
         >
           <div className="p-4 space-y-5">
             {NAV_GROUPS.map((g) => (
               <div key={g.group}>
-                <div className="px-2.5 pb-1.5 text-[11px] font-semibold text-slate-400 dark:text-slate-500">
+                <div className="px-3 pb-1.5 text-[11px] font-medium text-[#777B86] dark:text-[#898989]">
                   {g.group}
                 </div>
                 <div className="space-y-0.5">
@@ -747,10 +770,10 @@ function AppShell() {
                           setActiveModule(item.id);
                           setMobileMenuOpen(false);
                         }}
-                        className={`w-full flex items-center gap-2.5 px-2.5 py-2 text-xs font-medium rounded-md transition-colors text-left ${
+                        className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-full transition-colors text-left ${
                           active
-                            ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-400'
-                            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900'
+                            ? 'bg-[#17191C] text-white dark:bg-white dark:text-black'
+                            : 'text-[#777B86] dark:text-[#A0A0A0] hover:bg-[#17191C]/[0.05] dark:hover:bg-white/[0.06] hover:text-[#17191C] dark:hover:text-[#E7E7E7]'
                         }`}
                       >
                         <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -765,12 +788,12 @@ function AppShell() {
         </aside>
 
         {/* Main Viewport */}
-        <main className="flex-1 min-w-0 flex flex-col">
-          {/* Workspace Control Toolbar */}
-          <div className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+        <main className="flex-1 min-w-0 flex flex-col overflow-x-hidden">
+          {/* Steep Workspace Control Toolbar */}
+          <div className="border-b border-[#E7E8EA] dark:border-white/[0.05] bg-[#FAFAFB] dark:bg-[#1A1A1A] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
             <form onSubmit={handleSymbolSubmit} className="flex flex-wrap items-center gap-2">
               <div className="relative" ref={searchBoxRef}>
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-[#777B86] dark:text-[#898989] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={symbolInput}
@@ -784,11 +807,11 @@ function AppShell() {
                   }}
                   placeholder="Search all NSE/BSE stocks or BSE code..."
                   aria-label="Search NSE or BSE listed stocks"
-                  className="pl-8 pr-3 py-1.5 text-xs border border-slate-200 dark:border-slate-700 rounded-md bg-white dark:bg-slate-950 font-mono-tabular w-64 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  className="h-8 pl-8 pr-3 text-xs border border-[#E7E8EA] dark:border-white/[0.08] rounded-full bg-white dark:bg-[#121212] text-[#17191C] dark:text-[#E7E7E7] font-mono-tabular w-64 focus:outline-none focus:ring-1 focus:ring-[#17191C] dark:focus:ring-white/40"
                 />
                 {searchOpen && (
-                  <div className="absolute left-0 top-full mt-1.5 w-80 sm:w-96 max-h-80 overflow-y-auto bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl z-40">
-                    <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
+                  <div className="absolute left-0 top-full mt-2 w-80 sm:w-96 max-h-80 overflow-y-auto bg-white dark:bg-[#1A1A1A] border border-[#E7E8EA] dark:border-white/[0.08] rounded-[16px] shadow-2xl z-40">
+                    <div className="px-3.5 py-2 border-b border-[#E7E8EA] dark:border-white/[0.05] flex items-center justify-between text-[11px] text-[#777B86] dark:text-[#898989]">
                       <span>
                         {searchLoading
                           ? 'Searching all exchanges...'
@@ -799,42 +822,42 @@ function AppShell() {
                       <button
                         type="button"
                         onClick={() => setSearchOpen(false)}
-                        className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                        className="text-[#777B86] dark:text-[#898989] hover:text-[#17191C] dark:hover:text-[#E7E7E7]"
                       >
                         Close
                       </button>
                     </div>
                     {searchResults.length === 0 ? (
-                      <div className="p-4 text-xs text-slate-500">
+                      <div className="p-4 text-xs text-[#777B86] dark:text-[#898989]">
                         {searchLoading ? 'Querying NSE & BSE master catalogs...' : 'No exact local match; press Enter to query exchange directly.'}
                       </div>
                     ) : (
-                      <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                      <div className="divide-y divide-[#E7E8EA] dark:divide-white/[0.05]">
                         {searchResults.map((item) => (
                           <div
                             key={item.symbol}
-                            className="w-full px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-900 flex items-center justify-between gap-2 text-xs"
+                            className="w-full px-3.5 py-2.5 hover:bg-[#FAFAFB] dark:hover:bg-white/[0.04] flex items-center justify-between gap-2 text-xs"
                           >
                             <button
                               type="button"
                               onClick={() => handleSelectSymbolFromChild(item.symbol)}
                               className="flex-1 min-w-0 text-left"
                             >
-                              <div className="font-mono-tabular font-semibold text-slate-900 dark:text-slate-100 truncate">
+                              <div className="font-mono-tabular font-semibold text-[#17191C] dark:text-[#E7E7E7] truncate">
                                 {item.ticker}
-                                <span className="ml-1.5 font-normal text-slate-400">
+                                <span className="ml-1.5 font-normal text-[#777B86] dark:text-[#898989]">
                                   · {item.exchange}
                                   {item.scripCode ? ` #${item.scripCode}` : ''}
                                 </span>
                               </div>
-                              <div className="text-[11px] text-slate-500 truncate">
+                              <div className="text-[11px] text-[#777B86] dark:text-[#898989] truncate">
                                 {item.companyName} · {item.sector}
                               </div>
                             </button>
                             <button
                               type="button"
                               onClick={() => openQuickChart(item.symbol)}
-                              className="px-2 py-1 text-[11px] font-medium bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-400 rounded hover:bg-blue-100 dark:hover:bg-blue-900/50 whitespace-nowrap shrink-0"
+                              className="steep-pill-ghost h-7 px-3 text-[11px] font-medium shrink-0"
                             >
                               Chart
                             </button>
@@ -845,16 +868,16 @@ function AppShell() {
                   </div>
                 )}
               </div>
-              <div className="flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 rounded-md text-xs">
+              <div className="flex items-center p-0.5 bg-[#F2F2F3] dark:bg-[#121212] rounded-full text-xs">
                 {(['NSE', 'BSE'] as const).map((ex) => (
                   <button
                     key={ex}
                     type="button"
                     onClick={() => setExchangePref(ex)}
-                    className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors ${
+                    className={`px-3 py-1 rounded-full text-[11px] font-medium transition-colors ${
                       exchangePref === ex
-                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
-                        : 'text-slate-500'
+                        ? 'bg-[#17191C] text-white dark:bg-white dark:text-black'
+                        : 'text-[#777B86] dark:text-[#898989]'
                     }`}
                   >
                     {ex}
@@ -864,16 +887,16 @@ function AppShell() {
               <button
                 type="submit"
                 disabled={bundleLoading}
-                className="px-3 py-1.5 text-xs font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-md hover:opacity-90 disabled:opacity-50 whitespace-nowrap"
+                className="steep-pill-ghost h-8 px-3.5 text-xs font-medium disabled:opacity-50 whitespace-nowrap"
               >
                 {bundleLoading ? 'Loading...' : 'Load Equity'}
               </button>
             </form>
 
-            <div className="flex flex-wrap items-center gap-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2.5 text-xs">
               {activeQuote && (
-                <div className="flex items-center gap-2 font-mono-tabular text-slate-600 dark:text-slate-300">
-                  <span className="font-semibold text-slate-900 dark:text-slate-100">
+                <div className="flex items-center gap-2 font-mono-tabular text-[#777B86] dark:text-[#A0A0A0] mr-1">
+                  <span className="font-semibold text-[#17191C] dark:text-[#E7E7E7]">
                     {activeQuote.symbol}
                   </span>
                   <span>₹{activeQuote.price.toFixed(2)}</span>
@@ -893,7 +916,7 @@ function AppShell() {
               <button
                 type="button"
                 onClick={() => openQuickChart(activeSymbol)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-700 text-white rounded-md font-medium whitespace-nowrap"
+                className="steep-pill-primary h-8 px-3.5 text-xs font-medium whitespace-nowrap"
               >
                 <BarChart3 className="w-3.5 h-3.5" />
                 <span>Live Chart</span>
@@ -902,24 +925,22 @@ function AppShell() {
               <button
                 type="button"
                 onClick={() => setLiveSyncEnabled((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-slate-200 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
+                className={`steep-pill-ghost h-8 px-3.5 text-xs whitespace-nowrap ${
+                  liveSyncEnabled ? 'text-emerald-700 dark:text-emerald-400' : ''
+                }`}
               >
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    liveSyncEnabled ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
-                  }`}
-                />
+                <Radio className="w-3.5 h-3.5" />
                 <span>{liveSyncEnabled ? 'Live 3s: On' : 'Live 3s: Paused'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveModule('angel_one')}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-slate-200 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
+                className="steep-pill-ghost h-8 px-3.5 text-xs whitespace-nowrap"
               >
                 <Radio
                   className={`w-3.5 h-3.5 ${
-                    angelStatus?.connected ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'
+                    angelStatus?.connected ? 'text-emerald-600 dark:text-emerald-400' : 'text-[#777B86] dark:text-[#898989]'
                   }`}
                 />
                 <span>{angelStatus?.connected ? 'Angel One Live' : 'Connect Angel One'}</span>
@@ -929,7 +950,7 @@ function AppShell() {
                 type="button"
                 onClick={() => setDarkMode((d) => !d)}
                 aria-label="Toggle dark and light theme"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-slate-200 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
+                className="steep-pill-ghost h-8 px-3.5 text-xs whitespace-nowrap"
               >
                 {darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
                 <span>{darkMode ? 'Light' : 'Dark'}</span>
@@ -939,13 +960,13 @@ function AppShell() {
 
           {/* Alerts / Errors */}
           {(bundleError || authError) && (
-            <div className="mx-4 sm:mx-6 mt-4 p-3 border border-red-200 dark:border-red-900 rounded-md bg-red-50/70 dark:bg-red-950/20 text-xs text-red-700 dark:text-red-400">
+            <div className="mx-4 sm:mx-6 mt-4 p-3.5 border border-red-200 dark:border-red-900/60 rounded-[16px] bg-red-50/70 dark:bg-red-950/20 text-xs text-red-700 dark:text-red-400">
               {bundleError || authError}
             </div>
           )}
 
           {/* Active Module Content */}
-          <div className="flex-1 p-4 sm:p-6 max-w-[1360px] w-full mx-auto">
+          <div className="flex-1 p-4 sm:p-8 max-w-[1280px] w-full mx-auto">
             {activeModule === 'live_market' && (
               <LiveMarketDashboardView
                 overview={overview}
@@ -1141,10 +1162,10 @@ function AppShell() {
             onOpenAngelGuide={() => setActiveModule('angel_one')}
           />
 
-          <footer className="border-t border-slate-200 dark:border-slate-800 px-6 py-4 text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-between gap-4">
-            <span>ERIK Stock Intelligence · Quantitative NSE & BSE Research Platform</span>
-            <span>Research scores are uncalibrated composite metrics, not investment advice or guaranteed return probabilities.</span>
-          </footer>
+          <SteepEditorialClosingAndDirectory
+            onNavigateModule={(mod) => navigateWorkspaceModule(mod as ModuleId, true)}
+            onOpenChart={() => openQuickChart(activeSymbol)}
+          />
         </main>
       </div>
     </div>

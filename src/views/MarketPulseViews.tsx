@@ -55,10 +55,10 @@ export const LiveMarketDashboardView: React.FC<{
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+          <h1 className="font-display text-2xl sm:text-3xl font-normal tracking-[-0.015em] text-[#17191C] dark:text-[#E7E7E7]">
             Live Indian Market Pulse
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-[#777B86] dark:text-[#898989] mt-1">
             {stats
               ? `${stats.totalIndexed.toLocaleString('en-IN')} indexed equities (${stats.nseCount.toLocaleString('en-IN')} NSE · ${stats.bseCount.toLocaleString('en-IN')} BSE)`
               : 'All NSE & BSE listed equities'}{' '}
@@ -69,7 +69,7 @@ export const LiveMarketDashboardView: React.FC<{
           type="button"
           onClick={onRefreshOverview}
           disabled={overviewLoading}
-          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
+          className="steep-pill-ghost px-4 py-2 text-xs font-medium disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${overviewLoading ? 'animate-spin' : ''}`} />
           <span>Refresh Market Feed</span>
@@ -77,7 +77,7 @@ export const LiveMarketDashboardView: React.FC<{
       </div>
 
       {overviewError && (
-        <div className="p-4 border border-red-200 dark:border-red-900 rounded-lg bg-red-50/70 dark:bg-red-950/20 text-sm text-red-700 dark:text-red-400">
+        <div className="p-4 border border-red-200 dark:border-red-500/30 rounded-[16px] bg-red-50/70 dark:bg-red-950/20 text-sm text-red-700 dark:text-red-400">
           {overviewError}
         </div>
       )}
@@ -88,7 +88,7 @@ export const LiveMarketDashboardView: React.FC<{
           ? Array.from({ length: 5 }).map((_, i) => (
               <div
                 key={i}
-                className="h-28 border border-slate-200 dark:border-slate-800 rounded-lg p-4 bg-white dark:bg-slate-900 animate-pulse"
+                className="h-28 steep-surface p-4"
               />
             ))
           : (overview?.indices ?? []).map((idx) => {
@@ -96,13 +96,13 @@ export const LiveMarketDashboardView: React.FC<{
               return (
                 <div
                   key={idx.symbol}
-                  className="border border-slate-200 dark:border-slate-800 rounded-lg p-4 bg-white dark:bg-slate-900"
+                  className="steep-surface p-4"
                 >
-                  <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                    <span className="font-medium text-slate-700 dark:text-slate-300">{idx.name}</span>
+                  <div className="flex items-center justify-between text-xs text-[#777B86] dark:text-[#898989]">
+                    <span className="font-medium text-[#17191C] dark:text-[#E7E7E7]">{idx.name}</span>
                     <span>{idx.stale ? 'Delayed' : 'Current'}</span>
                   </div>
-                  <div className="mt-2 text-xl font-bold font-mono-tabular text-slate-900 dark:text-slate-100">
+                  <div className="mt-2 text-xl font-semibold font-mono-tabular text-[#17191C] dark:text-[#E7E7E7]">
                     {idx.price.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                   </div>
                   <div
@@ -114,7 +114,7 @@ export const LiveMarketDashboardView: React.FC<{
                     {idx.change.toFixed(2)} ({pos ? '+' : ''}
                     {idx.changePct.toFixed(2)}%)
                   </div>
-                  <div className="mt-2 text-[11px] text-slate-400 font-mono-tabular">
+                  <div className="mt-2 text-[11px] text-[#777B86] dark:text-[#898989] font-mono-tabular">
                     H {idx.dayHigh.toFixed(1)} · L {idx.dayLow.toFixed(1)}
                   </div>
                 </div>
@@ -124,13 +124,13 @@ export const LiveMarketDashboardView: React.FC<{
 
       {/* Active Equity Focus & Quick Universe Switcher */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 border border-slate-200 dark:border-slate-800 rounded-lg p-5 bg-white dark:bg-slate-900">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+        <div className="lg:col-span-2 steep-panel p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E7E8EA] dark:border-white/[0.05]">
+            <h2 className="font-display text-lg font-normal text-[#17191C] dark:text-[#E7E7E7]">
               Active Equity Workbench
             </h2>
-            <span className="text-xs text-slate-500 dark:text-slate-400">
-              Click any symbol to load live OHLCV & fundamentals
+            <span className="text-xs text-[#777B86] dark:text-[#898989]">
+              Click any symbol to load live OHLCV &amp; fundamentals
             </span>
           </div>
 
@@ -140,10 +140,10 @@ export const LiveMarketDashboardView: React.FC<{
                 key={sym}
                 type="button"
                 onClick={() => onSelectSymbol(sym)}
-                className={`px-3 py-1.5 text-xs font-mono-tabular rounded-md border transition-colors whitespace-nowrap ${
+                className={`px-3.5 py-1.5 text-xs font-mono-tabular rounded-full transition-colors whitespace-nowrap ${
                   activeQuote?.symbol === sym
-                    ? 'bg-blue-700 text-white border-blue-700 dark:bg-blue-600 dark:border-blue-600'
-                    : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    ? 'bg-[#17191C] text-white dark:bg-white dark:text-black font-medium'
+                    : 'bg-white dark:bg-[#121212] border border-[#E7E8EA] dark:border-white/[0.08] text-[#777B86] dark:text-[#A0A0A0] hover:text-[#17191C] dark:hover:text-[#E7E7E7]'
                 }`}
               >
                 {sym}
@@ -152,18 +152,18 @@ export const LiveMarketDashboardView: React.FC<{
           </div>
 
           {activeQuote && (
-            <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800">
+            <div className="mt-5 pt-4 border-t border-[#E7E8EA] dark:border-white/[0.05]">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">Selected Equity</div>
-                  <div className="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  <div className="text-xs text-[#777B86] dark:text-[#898989]">Selected Equity</div>
+                  <div className="mt-1 text-sm font-medium text-[#17191C] dark:text-[#E7E7E7]">
                     {activeQuote.ticker} · {activeQuote.exchange}
                   </div>
-                  <div className="text-xs text-slate-500 truncate">{activeQuote.companyName}</div>
+                  <div className="text-xs text-[#777B86] dark:text-[#898989] truncate">{activeQuote.companyName}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">Last Traded Price</div>
-                  <div className="mt-1 text-lg font-bold font-mono-tabular text-slate-900 dark:text-slate-100">
+                  <div className="text-xs text-[#777B86] dark:text-[#898989]">Last Traded Price</div>
+                  <div className="mt-1 text-lg font-semibold font-mono-tabular text-[#17191C] dark:text-[#E7E7E7]">
                     ₹{activeQuote.price.toFixed(2)}
                   </div>
                   <div
@@ -176,11 +176,11 @@ export const LiveMarketDashboardView: React.FC<{
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">Volume / 20D Avg</div>
-                  <div className="mt-1 text-sm font-mono-tabular text-slate-900 dark:text-slate-100">
+                  <div className="text-xs text-[#777B86] dark:text-[#898989]">Volume / 20D Avg</div>
+                  <div className="mt-1 text-sm font-mono-tabular text-[#17191C] dark:text-[#E7E7E7]">
                     {(activeQuote.volume / 1e5).toFixed(2)}L
                   </div>
-                  <div className="text-xs text-slate-500 font-mono-tabular">
+                  <div className="text-xs text-[#777B86] dark:text-[#898989] font-mono-tabular">
                     Avg {(activeQuote.avgVolume20d / 1e5).toFixed(2)}L
                   </div>
                 </div>
@@ -188,7 +188,7 @@ export const LiveMarketDashboardView: React.FC<{
                   <button
                     type="button"
                     onClick={() => onOpenChart(activeQuote.symbol)}
-                    className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-blue-700 hover:bg-blue-800 text-white rounded-md whitespace-nowrap"
+                    className="steep-pill-primary px-3.5 py-2 text-xs font-medium"
                   >
                     <BarChart2 className="w-3.5 h-3.5" />
                     <span>Open Live Chart</span>
@@ -196,22 +196,22 @@ export const LiveMarketDashboardView: React.FC<{
                   <button
                     type="button"
                     onClick={() => onNavigateModule('swing')}
-                    className="px-3 py-1.5 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
+                    className="steep-pill-ghost px-3.5 py-2 text-xs font-medium"
                   >
                     Run Horizon Analysis
                   </button>
                 </div>
               </div>
-              <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <div className="mt-4 pt-3 border-t border-[#E7E8EA] dark:border-white/[0.05] flex flex-wrap items-center justify-between gap-2 text-xs text-[#777B86] dark:text-[#898989]">
                 <span>
                   Source: {activeQuote.sourceName} · Updated {new Date(activeQuote.dataTimestamp).toLocaleTimeString('en-IN')}
                 </span>
                 <button
                   type="button"
                   onClick={() => onNavigateModule('angel_one')}
-                  className="text-blue-700 dark:text-blue-400 hover:underline font-medium"
+                  className="text-[#17191C] dark:text-[#E7E7E7] hover:underline font-medium"
                 >
-                  {angelConnected ? 'Manage Angel One Live Session' : 'Connect Angel One SmartAPI Live Feed'}
+                  {angelConnected ? 'Manage Angel One Live Session' : 'Connect Angel One SmartAPI Live Feed →'}
                 </button>
               </div>
             </div>
@@ -219,25 +219,25 @@ export const LiveMarketDashboardView: React.FC<{
         </div>
 
         {/* Sector Snapshot */}
-        <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-5 bg-white dark:bg-slate-900">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+        <div className="steep-panel p-6">
+          <div className="flex items-center justify-between pb-3 border-b border-[#E7E8EA] dark:border-white/[0.05]">
+            <h2 className="font-display text-lg font-normal text-[#17191C] dark:text-[#E7E7E7]">
               NIFTY Sector Leaders
             </h2>
             <button
               type="button"
               onClick={() => onNavigateModule('sector_rotation')}
-              className="text-xs text-blue-700 dark:text-blue-400 hover:underline"
+              className="text-xs text-[#17191C] dark:text-[#E7E7E7] hover:underline"
             >
-              Full Rotation
+              Full Rotation →
             </button>
           </div>
-          <div className="mt-3 divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="mt-3 divide-y divide-[#E7E8EA] dark:divide-white/[0.05]">
             {(overview?.sectors ?? []).slice(0, 6).map((s) => (
-              <div key={s.sector} className="py-2 flex items-center justify-between text-xs">
+              <div key={s.sector} className="py-2.5 flex items-center justify-between text-xs">
                 <div>
-                  <span className="font-medium text-slate-900 dark:text-slate-100">{s.sector}</span>
-                  <span className="text-slate-400 ml-2">· {s.quadrant}</span>
+                  <span className="font-medium text-[#17191C] dark:text-[#E7E7E7]">{s.sector}</span>
+                  <span className="text-[#777B86] dark:text-[#898989] ml-2">· {s.quadrant}</span>
                 </div>
                 <span
                   className={`font-mono-tabular font-medium ${
@@ -293,12 +293,12 @@ export const SectorRotationView: React.FC<{
 
   const renderSortIcon = (key: SectorSortKey) => {
     if (sortKey !== key) {
-      return <ArrowUpDown className="w-3 h-3 text-slate-400 shrink-0" />;
+      return <ArrowUpDown className="w-3 h-3 text-[#777B86] dark:text-[#898989] shrink-0" />;
     }
     return sortDir === 'asc' ? (
-      <ArrowUp className="w-3 h-3 text-blue-700 dark:text-blue-400 shrink-0" />
+      <ArrowUp className="w-3 h-3 text-[#17191C] dark:text-white shrink-0" />
     ) : (
-      <ArrowDown className="w-3 h-3 text-blue-700 dark:text-blue-400 shrink-0" />
+      <ArrowDown className="w-3 h-3 text-[#17191C] dark:text-white shrink-0" />
     );
   };
 
@@ -306,10 +306,10 @@ export const SectorRotationView: React.FC<{
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+          <h1 className="font-display text-2xl sm:text-3xl font-normal tracking-[-0.015em] text-[#17191C] dark:text-[#E7E7E7]">
             Market &amp; Sector Rotation Analysis
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-[#777B86] dark:text-[#898989] mt-1">
             Relative Strength vs NIFTY 50 across 1D, 1W, 1M, and 3M windows
           </p>
         </div>
@@ -317,7 +317,7 @@ export const SectorRotationView: React.FC<{
           type="button"
           onClick={onRefresh}
           disabled={loading}
-          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
+          className="steep-pill-ghost px-4 py-2 text-xs font-medium disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>Recalculate Rotation</span>
@@ -325,16 +325,16 @@ export const SectorRotationView: React.FC<{
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
-        <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-5 bg-white dark:bg-slate-900">
-          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-3">
+        <div className="steep-panel p-6">
+          <h2 className="font-display text-lg font-normal text-[#17191C] dark:text-[#E7E7E7] mb-4">
             Relative Rotation Quadrant (3M RS vs 1M Momentum)
           </h2>
           <SectorRotationChart rows={sectors} />
         </div>
 
-        <div className="border border-slate-200 dark:border-slate-800 rounded-lg bg-white dark:bg-slate-900 overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+        <div className="steep-panel overflow-hidden">
+          <div className="px-6 py-4 border-b border-[#E7E8EA] dark:border-white/[0.05] flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-lg font-normal text-[#17191C] dark:text-[#E7E7E7]">
               NIFTY Sector Performance Matrix
             </h2>
             <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -342,7 +342,7 @@ export const SectorRotationView: React.FC<{
                 aria-label="Filter by quadrant"
                 value={quadrantFilter}
                 onChange={(e) => setQuadrantFilter(e.target.value as QuadrantFilter)}
-                className="px-2.5 py-1 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="px-3 py-1.5 border border-[#E7E8EA] dark:border-white/[0.08] rounded-full bg-white dark:bg-[#121212] text-[#17191C] dark:text-[#E7E7E7] focus:outline-none focus:ring-2 focus:ring-white/20"
               >
                 <option value="ALL">All Quadrants</option>
                 <option value="Leading">Leading</option>
@@ -355,7 +355,7 @@ export const SectorRotationView: React.FC<{
                 aria-label="Sort matrix column"
                 value={sortKey}
                 onChange={(e) => setSortKey(e.target.value as SectorSortKey)}
-                className="px-2.5 py-1 border border-slate-200 dark:border-slate-700 rounded bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-600"
+                className="px-3 py-1.5 border border-[#E7E8EA] dark:border-white/[0.08] rounded-full bg-white dark:bg-[#121212] text-[#17191C] dark:text-[#E7E7E7] focus:outline-none focus:ring-2 focus:ring-white/20"
               >
                 <option value="change1D">Sort: 1D</option>
                 <option value="change1W">Sort: 1W</option>
@@ -365,14 +365,14 @@ export const SectorRotationView: React.FC<{
                 <option value="quadrant">Sort: Quadrant</option>
               </select>
 
-              <div className="inline-flex p-0.5 bg-slate-100 dark:bg-slate-800 rounded">
+              <div className="inline-flex p-0.5 bg-white dark:bg-[#121212] border border-[#E7E8EA] dark:border-white/[0.08] rounded-full">
                 <button
                   type="button"
                   onClick={() => setSortDir('desc')}
-                  className={`px-2 py-1 text-[11px] font-medium rounded transition-colors whitespace-nowrap ${
+                  className={`px-3 py-1 text-[11px] font-medium rounded-full transition-colors whitespace-nowrap ${
                     sortDir === 'desc'
-                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
-                      : 'text-slate-500 dark:text-slate-400'
+                      ? 'bg-[#17191C] text-white dark:bg-white dark:text-black'
+                      : 'text-[#777B86] dark:text-[#A0A0A0]'
                   }`}
                 >
                   {sortKey === 'sector' ? 'Z → A' : 'High → Low'}
@@ -380,10 +380,10 @@ export const SectorRotationView: React.FC<{
                 <button
                   type="button"
                   onClick={() => setSortDir('asc')}
-                  className={`px-2 py-1 text-[11px] font-medium rounded transition-colors whitespace-nowrap ${
+                  className={`px-3 py-1 text-[11px] font-medium rounded-full transition-colors whitespace-nowrap ${
                     sortDir === 'asc'
-                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-sm'
-                      : 'text-slate-500 dark:text-slate-400'
+                      ? 'bg-[#17191C] text-white dark:bg-white dark:text-black'
+                      : 'text-[#777B86] dark:text-[#A0A0A0]'
                   }`}
                 >
                   {sortKey === 'sector' ? 'A → Z' : 'Low → High'}
@@ -395,12 +395,12 @@ export const SectorRotationView: React.FC<{
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
-                  <th className="text-left py-2.5 px-4 font-medium">
+                <tr className="border-b border-[#E7E8EA] dark:border-white/[0.05] text-[#777B86] dark:text-[#898989]">
+                  <th className="text-left py-2.5 px-5 font-medium">
                     <button
                       type="button"
                       onClick={() => toggleHeaderSort('sector')}
-                      className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-slate-100 whitespace-nowrap"
+                      className="inline-flex items-center gap-1 hover:text-[#17191C] dark:hover:text-[#E7E7E7] whitespace-nowrap"
                     >
                       <span>Sector</span>
                       {renderSortIcon('sector')}
@@ -418,18 +418,18 @@ export const SectorRotationView: React.FC<{
                       <button
                         type="button"
                         onClick={() => toggleHeaderSort(colKey)}
-                        className="inline-flex items-center justify-end gap-1 hover:text-slate-900 dark:hover:text-slate-100 whitespace-nowrap"
+                        className="inline-flex items-center justify-end gap-1 hover:text-[#17191C] dark:hover:text-[#E7E7E7] whitespace-nowrap"
                       >
                         <span>{label}</span>
                         {renderSortIcon(colKey)}
                       </button>
                     </th>
                   ))}
-                  <th className="text-right py-2.5 px-4 font-medium">
+                  <th className="text-right py-2.5 px-5 font-medium">
                     <button
                       type="button"
                       onClick={() => toggleHeaderSort('quadrant')}
-                      className="inline-flex items-center justify-end gap-1 hover:text-slate-900 dark:hover:text-slate-100 whitespace-nowrap"
+                      className="inline-flex items-center justify-end gap-1 hover:text-[#17191C] dark:hover:text-[#E7E7E7] whitespace-nowrap"
                     >
                       <span>Quadrant</span>
                       {renderSortIcon('quadrant')}
@@ -437,23 +437,23 @@ export const SectorRotationView: React.FC<{
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-[#E7E8EA] dark:divide-white/[0.05]">
                 {sortedSectors.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="py-8 px-4 text-center text-slate-500 dark:text-slate-400">
+                    <td colSpan={6} className="py-8 px-4 text-center text-[#777B86] dark:text-[#898989]">
                       No sectors match the {quadrantFilter} quadrant filter.
                     </td>
                   </tr>
                 ) : (
                   sortedSectors.map((s) => (
-                    <tr key={s.sector} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                      <td className="py-2.5 px-4 font-medium text-slate-900 dark:text-slate-100">{s.sector}</td>
+                    <tr key={s.sector} className="hover:bg-[#F7F7F8] dark:hover:bg-white/[0.03] transition-colors">
+                      <td className="py-2.5 px-5 font-medium text-[#17191C] dark:text-[#E7E7E7]">{s.sector}</td>
                       {[s.change1D, s.change1W, s.change1M, s.relativeStrengthVsNifty].map((v, i) => (
                         <td
                           key={i}
                           className={`py-2.5 px-3 text-right font-mono-tabular ${
                             v === null
-                              ? 'text-slate-400'
+                              ? 'text-[#777B86] dark:text-[#898989]'
                               : v >= 0
                                 ? 'text-emerald-700 dark:text-emerald-400'
                                 : 'text-red-700 dark:text-red-400'
@@ -462,7 +462,7 @@ export const SectorRotationView: React.FC<{
                           {v === null ? '—' : `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`}
                         </td>
                       ))}
-                      <td className="py-2.5 px-4 text-right font-medium text-slate-700 dark:text-slate-300">
+                      <td className="py-2.5 px-5 text-right font-medium text-[#777B86] dark:text-[#A0A0A0]">
                         {s.quadrant}
                       </td>
                     </tr>
@@ -505,10 +505,10 @@ export const InstitutionalTrackerView: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+          <h1 className="font-display text-2xl sm:text-3xl font-normal tracking-[-0.015em] text-[#17191C] dark:text-[#E7E7E7]">
             Institutional Investment Activity Tracker (FII / DII)
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs text-[#777B86] dark:text-[#898989] mt-1">
             Grounded in NSE, NSDL, and SEBI provisional institutional flow disclosures with cited sources
           </p>
         </div>
@@ -516,7 +516,7 @@ export const InstitutionalTrackerView: React.FC = () => {
           type="button"
           onClick={loadFiiDii}
           disabled={loading}
-          className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium bg-blue-700 text-white rounded-md hover:bg-blue-800 disabled:opacity-50 whitespace-nowrap"
+          className="steep-pill-primary px-4 py-2 text-xs font-medium disabled:opacity-50"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>Fetch Grounded FII/DII</span>
@@ -524,62 +524,64 @@ export const InstitutionalTrackerView: React.FC = () => {
       </div>
 
       {error && (
-        <div className="p-4 border border-red-200 dark:border-red-900 rounded-lg bg-red-50/70 dark:bg-red-950/20 text-sm text-red-700 dark:text-red-400">
+        <div className="p-4 border border-red-200 dark:border-red-500/30 rounded-[16px] bg-red-50/70 dark:bg-red-950/20 text-sm text-red-700 dark:text-red-400">
           {error}
         </div>
       )}
 
       {loading && !data && (
-        <div className="h-44 border border-slate-200 dark:border-slate-800 rounded-lg bg-white dark:bg-slate-900 animate-pulse" />
+        <div className="h-44 steep-panel p-6 flex items-center justify-center text-xs text-[#777B86] dark:text-[#898989]">
+          Loading provisional NSE &amp; NSDL institutional cash flows...
+        </div>
       )}
 
       {data && (
         <div className="space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-5 bg-white dark:bg-slate-900">
-              <div className="text-xs text-slate-500 dark:text-slate-400">Session Reference</div>
-              <div className="mt-2 text-lg font-semibold text-slate-900 dark:text-slate-100">
+            <div className="steep-surface p-5">
+              <div className="text-xs text-[#777B86] dark:text-[#898989]">Session Reference</div>
+              <div className="mt-2 font-display text-xl font-normal text-[#17191C] dark:text-[#E7E7E7]">
                 {data.asOfDate}
               </div>
-              <div className="mt-1 text-xs text-slate-400 font-mono-tabular">
+              <div className="mt-1 text-xs text-[#777B86] dark:text-[#898989] font-mono-tabular">
                 Verified {new Date(data.fetchedAt).toLocaleString('en-IN')}
               </div>
             </div>
-            <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-5 bg-white dark:bg-slate-900">
-              <div className="text-xs text-slate-500 dark:text-slate-400">FII / FPI Net Cash Activity</div>
-              <div className="mt-2 text-lg font-bold font-mono-tabular text-slate-900 dark:text-slate-100">
+            <div className="steep-surface p-5">
+              <div className="text-xs text-[#777B86] dark:text-[#898989]">FII / FPI Net Cash Activity</div>
+              <div className="mt-2 text-xl font-semibold font-mono-tabular text-[#17191C] dark:text-[#E7E7E7]">
                 {data.fiiNetCashCr}
               </div>
             </div>
-            <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-5 bg-white dark:bg-slate-900">
-              <div className="text-xs text-slate-500 dark:text-slate-400">DII Net Cash Activity</div>
-              <div className="mt-2 text-lg font-bold font-mono-tabular text-slate-900 dark:text-slate-100">
+            <div className="steep-surface p-5">
+              <div className="text-xs text-[#777B86] dark:text-[#898989]">DII Net Cash Activity</div>
+              <div className="mt-2 text-xl font-semibold font-mono-tabular text-[#17191C] dark:text-[#E7E7E7]">
                 {data.diiNetCashCr}
               </div>
             </div>
           </div>
 
-          <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-5 bg-white dark:bg-slate-900 space-y-3">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-              Institutional Flow Summary & Sector Drivers
+          <div className="steep-panel p-6 space-y-3">
+            <h2 className="font-display text-lg font-normal text-[#17191C] dark:text-[#E7E7E7]">
+              Institutional Flow Summary &amp; Sector Drivers
             </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{data.summary}</p>
+            <p className="text-sm text-[#777B86] dark:text-[#A0A0A0] leading-relaxed">{data.summary}</p>
             {data.drivers.length > 0 && (
-              <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
+              <ul className="list-disc pl-5 space-y-1.5 text-sm text-[#777B86] dark:text-[#A0A0A0]">
                 {data.drivers.map((d, i) => (
                   <li key={i}>{d}</li>
                 ))}
               </ul>
             )}
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-3 text-xs">
-              <span className="text-slate-500">Cited Disclosures:</span>
+            <div className="pt-3 border-t border-[#E7E8EA] dark:border-white/[0.05] flex flex-wrap gap-3 text-xs">
+              <span className="text-[#777B86] dark:text-[#898989]">Cited Disclosures:</span>
               {data.citations.map((c, i) => (
                 <a
                   key={i}
                   href={c.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-blue-700 dark:text-blue-400 hover:underline"
+                  className="inline-flex items-center gap-1 text-[#17191C] dark:text-[#E7E7E7] hover:underline"
                 >
                   <span>{c.title}</span>
                   <ExternalLink className="w-3 h-3" />
@@ -648,15 +650,15 @@ export const VerifiedNewsView: React.FC<{ activeTicker?: string }> = ({ activeTi
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">
+        <h1 className="font-display text-2xl sm:text-3xl font-normal tracking-[-0.015em] text-[#17191C] dark:text-[#E7E7E7]">
           Verified News &amp; Sentiment Analysis
         </h1>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+        <p className="text-xs text-[#777B86] dark:text-[#898989] mt-1">
           Real-time Search &amp; verified Indian financial feed coverage across exchange filings, SEBI, RBI, and business publications
         </p>
       </div>
 
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -665,26 +667,26 @@ export const VerifiedNewsView: React.FC<{ activeTicker?: string }> = ({ activeTi
           className="flex flex-col sm:flex-row gap-3"
         >
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#777B86] dark:text-[#898989] absolute left-4 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={topic}
               onChange={(e) => setTopic(e.target.value)}
               placeholder="Search ticker, sector, RBI policy, or SEBI circular..."
-              className="w-full pl-9 pr-4 py-2 text-sm border border-slate-200 dark:border-slate-700 rounded-md bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-600"
+              className="w-full pl-10 pr-4 py-2.5 text-sm border border-[#E7E8EA] dark:border-white/[0.08] rounded-full bg-white dark:bg-[#121212] text-[#17191C] dark:text-[#E7E7E7] focus:outline-none focus:ring-2 focus:ring-white/20"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="px-4 py-2 text-xs font-medium bg-blue-700 text-white rounded-md hover:bg-blue-800 disabled:opacity-50 whitespace-nowrap"
+            className="steep-pill-primary px-5 py-2.5 text-xs font-medium disabled:opacity-50"
           >
             {loading ? 'Searching Sources...' : 'Search Verified News'}
           </button>
         </form>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-slate-500 dark:text-slate-400">Quick topics:</span>
+          <span className="text-[#777B86] dark:text-[#898989]">Quick topics:</span>
           {quickTopics.map((q) => (
             <button
               key={q}
@@ -694,10 +696,10 @@ export const VerifiedNewsView: React.FC<{ activeTicker?: string }> = ({ activeTi
                 setTopic(q);
                 runSearch(q);
               }}
-              className={`px-2.5 py-1 border rounded-md transition-colors whitespace-nowrap ${
+              className={`px-3.5 py-1.5 rounded-full transition-colors whitespace-nowrap ${
                 topic === q
-                  ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-medium'
-                  : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  ? 'bg-[#17191C] text-white dark:bg-white dark:text-black font-medium'
+                  : 'border border-[#E7E8EA] dark:border-white/[0.08] text-[#777B86] dark:text-[#A0A0A0] hover:text-[#17191C] dark:hover:text-[#E7E7E7]'
               }`}
             >
               {q}
@@ -707,13 +709,13 @@ export const VerifiedNewsView: React.FC<{ activeTicker?: string }> = ({ activeTi
       </div>
 
       {error && (
-        <div className="p-4 border border-red-200 dark:border-red-900 rounded-lg bg-red-50/70 dark:bg-red-950/20 text-sm text-red-700 dark:text-red-400">
+        <div className="p-4 border border-red-200 dark:border-red-500/30 rounded-[16px] bg-red-50/70 dark:bg-red-950/20 text-sm text-red-700 dark:text-red-400">
           {error}
         </div>
       )}
 
       {groundingNote && (
-        <div className="p-3 border border-slate-200 dark:border-slate-800 rounded-lg bg-slate-50 dark:bg-slate-900/60 text-xs text-slate-600 dark:text-slate-300">
+        <div className="steep-surface p-3.5 text-xs text-[#777B86] dark:text-[#A0A0A0]">
           {groundingNote}
         </div>
       )}
@@ -723,7 +725,7 @@ export const VerifiedNewsView: React.FC<{ activeTicker?: string }> = ({ activeTi
           {[0, 1, 2].map((i) => (
             <div
               key={i}
-              className="h-28 border border-slate-200 dark:border-slate-800 rounded-lg bg-white dark:bg-slate-900 animate-pulse"
+              className="h-28 steep-surface p-5"
             />
           ))}
         </div>
@@ -732,9 +734,9 @@ export const VerifiedNewsView: React.FC<{ activeTicker?: string }> = ({ activeTi
           {items.map((item, idx) => (
             <div
               key={idx}
-              className="border border-slate-200 dark:border-slate-800 rounded-lg p-5 bg-white dark:bg-slate-900 space-y-2"
+              className="steep-panel p-6 space-y-2"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#777B86] dark:text-[#898989]">
                 <span>
                   {item.sourceName} · {formatNewsDate(item.publishedDate)} · {item.impactHorizon}
                 </span>
@@ -744,20 +746,20 @@ export const VerifiedNewsView: React.FC<{ activeTicker?: string }> = ({ activeTi
                       ? 'text-emerald-700 dark:text-emerald-400'
                       : item.sentiment === 'Negative'
                         ? 'text-red-700 dark:text-red-400'
-                        : 'text-slate-600 dark:text-slate-300'
+                        : 'text-[#777B86] dark:text-[#A0A0A0]'
                   }`}
                 >
                   Sentiment: {item.sentiment}
                 </span>
               </div>
-              <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">{item.headline}</h3>
-              <p className="text-sm text-slate-600 dark:text-slate-300">{item.summary}</p>
+              <h3 className="text-base font-medium text-[#17191C] dark:text-[#E7E7E7]">{item.headline}</h3>
+              <p className="text-sm text-[#777B86] dark:text-[#A0A0A0] leading-relaxed">{item.summary}</p>
               {item.url && (
                 <a
                   href={item.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs text-blue-700 dark:text-blue-400 hover:underline"
+                  className="inline-flex items-center gap-1 text-xs text-[#17191C] dark:text-[#E7E7E7] hover:underline font-medium"
                 >
                   <span>Verify Source Article</span>
                   <ExternalLink className="w-3 h-3" />
@@ -769,8 +771,8 @@ export const VerifiedNewsView: React.FC<{ activeTicker?: string }> = ({ activeTi
       )}
 
       {citations.length > 0 && (
-        <div className="border border-slate-200 dark:border-slate-800 rounded-lg p-4 bg-slate-50 dark:bg-slate-900/60 text-xs space-y-1.5">
-          <div className="font-medium text-slate-700 dark:text-slate-300">Verified Source References</div>
+        <div className="steep-surface p-5 text-xs space-y-2">
+          <div className="font-medium text-[#17191C] dark:text-[#E7E7E7]">Verified Source References</div>
           <div className="flex flex-wrap gap-4">
             {citations.map((c, i) => (
               <a
@@ -778,7 +780,7 @@ export const VerifiedNewsView: React.FC<{ activeTicker?: string }> = ({ activeTi
                 href={c.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-blue-700 dark:text-blue-400 hover:underline"
+                className="inline-flex items-center gap-1 text-[#777B86] dark:text-[#A0A0A0] hover:text-[#17191C] dark:hover:text-[#E7E7E7] hover:underline"
               >
                 <span>{c.title}</span>
                 <ExternalLink className="w-3 h-3" />

@@ -109,7 +109,7 @@ export const CandlestickTechnicalChart: React.FC<CandlestickChartProps> = ({
 
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-auto block border border-slate-200 dark:border-slate-800 rounded-lg bg-white dark:bg-slate-950"
+        className="w-full h-auto block border border-[#E7E8EA] dark:border-white/[0.06] rounded-[16px] bg-white dark:bg-[#121212]"
         onMouseLeave={() => setHoverIdx(null)}
         onMouseMove={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
@@ -297,7 +297,7 @@ export const OscillatorSubchart: React.FC<{
       <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">{label}</div>
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-auto block border border-slate-200 dark:border-slate-800 rounded-lg bg-white dark:bg-slate-950"
+        className="w-full h-auto block border border-[#E7E8EA] dark:border-white/[0.06] rounded-[16px] bg-white dark:bg-[#121212]"
       >
         {mode === 'RSI' && (
           <>
@@ -362,7 +362,7 @@ export const EquityCurveChart: React.FC<{ result: BacktestResult }> = ({ result 
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className="w-full h-auto block border border-slate-200 dark:border-slate-800 rounded-lg bg-white dark:bg-slate-950"
+      className="w-full h-auto block border border-[#E7E8EA] dark:border-white/[0.06] rounded-[16px] bg-white dark:bg-[#121212]"
     >
       {oosStartIdx > 0 && (
         <rect
@@ -423,7 +423,7 @@ export const SectorRotationChart: React.FC<{ rows: SectorRotationRow[] }> = ({ r
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className="w-full h-auto block border border-slate-200 dark:border-slate-800 rounded-lg bg-white dark:bg-slate-950"
+      className="w-full h-auto block border border-[#E7E8EA] dark:border-white/[0.06] rounded-[16px] bg-white dark:bg-[#121212]"
     >
       <line x1={cx} y1={pad} x2={cx} y2={height - pad} className="stroke-slate-300 dark:stroke-slate-700" strokeDasharray="3 3" />
       <line x1={pad} y1={cy} x2={width - pad} y2={cy} className="stroke-slate-300 dark:stroke-slate-700" strokeDasharray="3 3" />

@@ -28,18 +28,18 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
       }
 
       return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-6">
-          <div className="max-w-lg w-full border border-red-200 dark:border-red-900 bg-white dark:bg-slate-900 rounded-lg p-6">
-            <h2 className="text-lg font-semibold text-red-700 dark:text-red-400">
+        <div className="min-h-screen flex items-center justify-center bg-white dark:bg-[#121212] p-6">
+          <div className="max-w-lg w-full border border-red-200 dark:border-red-900/60 bg-[#FAFAFB] dark:bg-[#1A1A1A] rounded-[24px] p-8">
+            <h2 className="font-display text-2xl font-normal text-red-700 dark:text-red-400">
               Runtime Safeguard Triggered
             </h2>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed break-words">
+            <p className="mt-3 text-sm text-[#777B86] dark:text-[#A0A0A0] leading-relaxed break-words">
               {friendly}
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="mt-5 px-4 py-2 text-xs font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-md hover:opacity-90 transition-opacity"
+              className="mt-6 h-10 px-5 text-sm font-medium bg-[#17191C] dark:bg-white text-white dark:text-black rounded-full hover:opacity-90 transition-opacity"
             >
               Reload Workspace
             </button>
