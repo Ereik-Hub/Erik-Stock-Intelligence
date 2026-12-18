@@ -1,6 +1,5 @@
-import { ArrowRight, BarChart3 } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import React from 'react';
-import type { QuoteSnapshot } from '../shared/types.ts';
 
 export const SteepBrandSymbol: React.FC<{ className?: string }> = ({ className = 'w-5 h-5' }) => (
   <svg viewBox="0 0 28 28" fill="none" aria-hidden="true" className={className}>
@@ -15,11 +14,9 @@ export const SteepBrandSymbol: React.FC<{ className?: string }> = ({ className =
 );
 
 export const SteepEditorialOpening: React.FC<{
-  activeQuote: QuoteSnapshot | null;
   indexedTotal: number;
   onExploreWorkspace: () => void;
-  onOpenActiveChart: () => void;
-}> = ({ activeQuote, indexedTotal, onExploreWorkspace, onOpenActiveChart }) => {
+}> = ({ indexedTotal, onExploreWorkspace }) => {
   return (
     <section className="relative overflow-hidden border-b border-[#E7E8EA] dark:border-white/[0.05] bg-[#FAFAFB] dark:bg-[#121212]">
       {/* Opening Aubergine & Dim Teal-Violet Atmospheric Light (Dark Mode) / Pastel Wash (Light Mode) */}
@@ -68,15 +65,6 @@ export const SteepEditorialOpening: React.FC<{
               className="steep-pill-primary h-8 px-4 text-xs font-medium"
             >
               <span>Enter Live Workspace</span>
-            </button>
-            <button
-              type="button"
-              onClick={onOpenActiveChart}
-              className="steep-pill-ghost h-8 px-4 text-xs font-medium"
-            >
-              <BarChart3 className="w-3.5 h-3.5" />
-              <span>Open {activeQuote?.ticker ?? 'RELIANCE'} Chart</span>
-              <ArrowRight className="w-3.5 h-3.5 opacity-70" />
             </button>
           </div>
         </div>

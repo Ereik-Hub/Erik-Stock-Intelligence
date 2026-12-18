@@ -895,12 +895,10 @@ function AppShell() {
       {/* Fixed Header Offset + Steep Opening Editorial Stage */}
       <div className="pt-16">
         <SteepEditorialOpening
-          activeQuote={activeQuote}
           indexedTotal={overview?.universeStats?.totalIndexed ?? searchIndexedTotal}
           onExploreWorkspace={() =>
             workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
           }
-          onOpenActiveChart={() => openQuickChart(activeSymbol)}
         />
       </div>
 
