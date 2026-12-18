@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, ExternalLink, RefreshCw, Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, BarChart2, ExternalLink, RefreshCw, Search } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
 import { SectorRotationChart } from '../components/Charts.tsx';
 import { MarketDepthPanel } from '../components/AngelOnePanels.tsx';
@@ -34,6 +34,7 @@ export const LiveMarketDashboardView: React.FC<{
   marketDepth: MarketDepthSnapshot | null;
   angelConnected: boolean;
   onSelectSymbol: (sym: string) => void;
+  onOpenChart: (sym: string) => void;
   onNavigateModule: (mod: string) => void;
 }> = ({
   overview,
@@ -44,6 +45,7 @@ export const LiveMarketDashboardView: React.FC<{
   marketDepth,
   angelConnected,
   onSelectSymbol,
+  onOpenChart,
   onNavigateModule,
 }) => {
   const quickTickers = ['RELIANCE.NS', 'TCS.NS', 'HDFCBANK.NS', 'ICICIBANK.NS', 'INFY.NS', 'SBIN.NS', 'LT.NS', 'TATAMOTORS.NS'];
@@ -185,17 +187,18 @@ export const LiveMarketDashboardView: React.FC<{
                 <div className="flex flex-col justify-center gap-2">
                   <button
                     type="button"
-                    onClick={() => onNavigateModule('swing')}
-                    className="px-3 py-1.5 text-xs font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 rounded-md hover:opacity-90 whitespace-nowrap"
+                    onClick={() => onOpenChart(activeQuote.symbol)}
+                    className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-blue-700 hover:bg-blue-800 text-white rounded-md whitespace-nowrap"
                   >
-                    Run Horizon Analysis
+                    <BarChart2 className="w-3.5 h-3.5" />
+                    <span>Open Live Chart</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => onNavigateModule('technicals')}
+                    onClick={() => onNavigateModule('swing')}
                     className="px-3 py-1.5 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
                   >
-                    Open Technical Chart
+                    Run Horizon Analysis
                   </button>
                 </div>
               </div>

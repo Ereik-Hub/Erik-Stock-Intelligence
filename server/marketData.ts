@@ -2,6 +2,9 @@ import { evaluateFundamentals } from '../src/quant/fundamentals.ts';
 import { buildTechnicalSummary, round2 } from '../src/quant/indicators.ts';
 import type {
   Candle,
+  ChartCandlesResponse,
+  ChartInterval,
+  ChartRange,
   FundamentalMetrics,
   IndexSnapshot,
   MarketDepthSnapshot,
@@ -110,10 +113,24 @@ interface YahooChartResponse {
   };
 }
 
+const DEFAULT_RANGE_FOR_INTERVAL: Record<ChartInterval, ChartRange> = {
+  '1m': '5d',
+  '5m': '5d',
+  '15m': '1mo',
+  '30m': '1mo',
+  '1h': '3mo',
+  '1d': '1y',
+  '1wk': '5y',
+};
+
+function toYahooInterval(interval: ChartInterval): string {
+  return interval === '1h' ? '60m' : interval;
+}
+
 export async function fetchChartCandles(
   rawSymbol: string,
-  range: '1d' | '5d' | '1mo' | '3mo' | '6mo' | '1y' | '2y' | '5y' = '1y',
-  interval: '1m' | '5m' | '15m' | '1d' = '1d',
+  range: ChartRange = '1y',
+  interval: ChartInterval = '1d',
 ): Promise<{
   quote: QuoteSnapshot;
   candles: Candle[];
@@ -129,9 +146,10 @@ export async function fetchChartCandles(
   const cached = getCached<{ quote: QuoteSnapshot; candles: Candle[] }>(cacheKey);
   if (cached) return cached;
 
+  const upstreamInterval = toYahooInterval(interval);
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(
     symbol,
-  )}?range=${range}&interval=${interval}&includeAdjustedClose=true`;
+  )}?range=${range}&interval=${upstreamInterval}&includeAdjustedClose=true`;
 
   const res = await fetch(url, { headers: YAHOO_HEADERS, signal: AbortSignal.timeout(12000) });
   if (!res.ok) {
@@ -147,7 +165,8 @@ export async function fetchChartCandles(
   const ts = result.timestamp;
   const q = result.indicators.quote[0];
   const adj = result.indicators.adjclose?.[0]?.adjclose;
-  const candles: Candle[] = [];
+  const byTs = new Map<number, Candle>();
+  const isDailyOrHigher = interval === '1d' || interval === '1wk';
 
   for (let i = 0; i < ts.length; i++) {
     const o = q.open?.[i];
@@ -170,9 +189,9 @@ export async function fetchChartCandles(
       continue;
     }
     const ms = ts[i] * 1000;
-    candles.push({
+    byTs.set(ms, {
       timestamp: ms,
-      isoDate: new Date(ms).toISOString().slice(0, interval === '1d' ? 10 : 19),
+      isoDate: new Date(ms).toISOString().slice(0, isDailyOrHigher ? 10 : 19),
       open: round2(o),
       high: round2(h),
       low: round2(l),
@@ -181,6 +200,8 @@ export async function fetchChartCandles(
       volume: Math.max(0, Math.round(v)),
     });
   }
+
+  const candles = Array.from(byTs.values()).sort((a, b) => a.timestamp - b.timestamp);
 
   if (candles.length === 0) {
     throw new Error(`Empty OHLCV dataset returned for ${symbol}`);
@@ -232,10 +253,79 @@ export async function fetchChartCandles(
     corporateActionAdjusted: Boolean(adj && adj.length > 0),
   };
 
-  // Real-time TTL: 2.5s for live 1m/15m feeds and index snapshots; 2m for 1y adjusted daily history
-  const ttl = interval !== '1d' || range === '1d' || symbol.startsWith('^') ? 2500 : 2 * 60 * 1000;
+  // Real-time TTL: 2.5s for live intraday/1d snapshots; 2m for longer historical series
+  const ttl = (interval !== '1d' && interval !== '1wk') || range === '1d' || symbol.startsWith('^') ? 2500 : 2 * 60 * 1000;
   setCached(cacheKey, { quote, candles }, ttl);
   return { quote, candles };
+}
+
+export async function fetchMultiTimeframeChart(
+  rawSymbol: string,
+  interval: ChartInterval = '1d',
+  rangeOverride?: ChartRange,
+): Promise<ChartCandlesResponse> {
+  const symbol = await resolveSymbolInput(rawSymbol, rawSymbol.endsWith('.BO') ? 'BSE' : 'NSE');
+  const range = rangeOverride ?? DEFAULT_RANGE_FOR_INTERVAL[interval];
+  const [{ quote: baseQuote, candles: baseCandles }, catalogMatch] = await Promise.all([
+    fetchChartCandles(symbol, range, interval),
+    getCatalogItem(symbol),
+  ]);
+
+  let quote = baseQuote;
+  let candles = baseCandles;
+  let marketDepth: MarketDepthSnapshot | null = null;
+
+  // Overlay latest intraday 1m quote if viewing daily/weekly so last bar ticks live
+  if (interval === '1d' || interval === '1wk') {
+    try {
+      const tick = await fetchChartCandles(symbol, '1d', '1m');
+      quote = {
+        ...quote,
+        price: tick.quote.price,
+        previousClose: tick.quote.previousClose || quote.previousClose,
+        change: tick.quote.change,
+        changePct: tick.quote.changePct,
+        dayHigh: Math.max(quote.dayHigh, tick.quote.dayHigh),
+        dayLow: Math.min(quote.dayLow || tick.quote.dayLow, tick.quote.dayLow || quote.dayLow),
+        volume: Math.max(quote.volume, tick.quote.volume),
+        dataTimestamp: tick.quote.dataTimestamp,
+        fetchedAt: tick.quote.fetchedAt,
+      };
+      if (candles.length > 0) {
+        const next = [...candles];
+        const tail = next[next.length - 1];
+        next[next.length - 1] = {
+          ...tail,
+          close: tick.quote.price,
+          adjClose: tick.quote.price,
+          high: Math.max(tail.high, tick.quote.price),
+          low: Math.min(tail.low, tick.quote.price),
+        };
+        candles = next;
+      }
+    } catch {
+      // Keep base chart cleanly if 1m tick is temporarily unavailable
+    }
+  }
+
+  const angelLive = await fetchAngelLiveQuote(symbol, catalogMatch?.scripCode);
+  if (angelLive) {
+    const merged = mergeAngelQuoteIntoBundle(quote, candles, [], angelLive);
+    quote = merged.quote;
+    candles = merged.candles;
+    marketDepth = merged.marketDepth;
+  }
+
+  return {
+    symbol,
+    interval,
+    range,
+    quote,
+    candles,
+    marketDepth,
+    feedMode: getAngelStatus().connected && marketDepth ? 'ANGEL_HYBRID' : 'YAHOO_FALLBACK',
+    fetchedAt: new Date().toISOString(),
+  };
 }
 
 interface YahooQuoteSummaryResponse {

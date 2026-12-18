@@ -6,9 +6,20 @@ import { evaluateComplianceGate } from '../src/quant/gates.ts';
 import {
   applyAdjustedCloseRatio,
   buildTechnicalSummary,
+  computeCCI,
+  computeDonchian,
   computeEMA,
+  computeHeikinAshi,
+  computeIchimoku,
+  computeKeltner,
+  computeOBV,
+  computeParabolicSAR,
+  computeRollingVWAP,
   computeRSI,
   computeSMA,
+  computeStochastic,
+  computeWMA,
+  computeWilliamsR,
 } from '../src/quant/indicators.ts';
 import { calculateRiskAndPositionSize } from '../src/quant/risk.ts';
 import { sortAndFilterSectorRows } from '../src/quant/sectorMatrix.ts';
@@ -476,6 +487,43 @@ test('NIFTY Sector Performance Matrix sorts low-to-high, high-to-low, handles nu
   assert.deepEqual(leadingOnly.map((r) => r.sector), ['Banking', 'Pharma']);
 });
 
+test('Extended chart indicators (WMA, VWAP, SAR, Ichimoku, Donchian, Keltner, Stochastic, CCI, Williams %R, OBV, Heikin Ashi) compute deterministically', () => {
+  const now = Date.UTC(2026, 11, 17, 6, 0, 0);
+  const candles = makeSyntheticCandles(70, 1200, now);
+  const closes = candles.map((c) => c.close);
 
+  const wma = computeWMA([10, 20, 30], 3);
+  assert.equal(wma[2], 23.33); // (10*1 + 20*2 + 30*3) / 6 = 140/6
 
+  const vwap = computeRollingVWAP(candles);
+  assert.ok(vwap.every((v) => v !== null && v > 0));
 
+  const sar = computeParabolicSAR(candles);
+  assert.ok(sar[69] !== null && sar[69]! > 0);
+
+  const ichi = computeIchimoku(candles);
+  assert.ok(ichi.tenkan[69] !== null && ichi.kijun[69] !== null && ichi.senkouB[69] !== null);
+
+  const dc = computeDonchian(candles, 20);
+  assert.ok(dc.upper[69]! >= dc.middle[69]! && dc.middle[69]! >= dc.lower[69]!);
+
+  const kc = computeKeltner(candles, 20, 2);
+  assert.ok(kc.upper[69]! > kc.middle[69]! && kc.middle[69]! > kc.lower[69]!);
+
+  const stoch = computeStochastic(candles, 14, 3, 3);
+  assert.ok(stoch.kLine[69]! >= 0 && stoch.kLine[69]! <= 100);
+  assert.ok(stoch.dLine[69]! >= 0 && stoch.dLine[69]! <= 100);
+
+  const cci = computeCCI(candles, 20);
+  assert.ok(cci[69] !== null && Number.isFinite(cci[69]!));
+
+  const willR = computeWilliamsR(candles, 14);
+  assert.ok(willR[69]! >= -100 && willR[69]! <= 0);
+
+  const obv = computeOBV(candles);
+  assert.equal(obv.length, candles.length);
+
+  const ha = computeHeikinAshi(candles);
+  assert.equal(ha.length, closes.length);
+  assert.ok(ha.every((bar) => bar.high >= bar.open && bar.high >= bar.close && bar.low <= bar.open && bar.low <= bar.close));
+});

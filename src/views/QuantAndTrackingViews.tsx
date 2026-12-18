@@ -1,4 +1,4 @@
-import { AlertTriangle, Bell, Bookmark, CheckCircle2, Play, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import { AlertTriangle, BarChart2, Bell, Bookmark, CheckCircle2, Play, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { EquityCurveChart } from '../components/Charts.tsx';
 import {
@@ -473,7 +473,8 @@ export const WatchlistPortfolioAlertsView: React.FC<{
   activeQuote: QuoteSnapshot | null;
   onSignIn: () => void;
   onSelectSymbol: (sym: string) => void;
-}> = ({ userUid, activeQuote, onSignIn, onSelectSymbol }) => {
+  onOpenChart: (sym: string) => void;
+}> = ({ userUid, activeQuote, onSignIn, onSelectSymbol, onOpenChart }) => {
   const [watchlists, setWatchlists] = useState<StoredWatchlist[]>([]);
   const [positions, setPositions] = useState<StoredPortfolioPosition[]>([]);
   const [alerts, setAlerts] = useState<StoredPriceAlert[]>([]);
@@ -605,14 +606,28 @@ export const WatchlistPortfolioAlertsView: React.FC<{
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {w.symbols.map((sym) => (
-                    <button
+                    <div
                       key={sym}
-                      type="button"
-                      onClick={() => onSelectSymbol(sym)}
-                      className="px-2.5 py-1 text-xs font-mono-tabular border border-slate-200 dark:border-slate-700 rounded hover:bg-slate-50 dark:hover:bg-slate-800"
+                      className="inline-flex items-center border border-slate-200 dark:border-slate-700 rounded overflow-hidden"
                     >
-                      {sym}
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => onOpenChart(sym)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-mono-tabular hover:bg-blue-50 dark:hover:bg-blue-950/40 text-blue-700 dark:text-blue-400"
+                        title={`Open live chart for ${sym}`}
+                      >
+                        <BarChart2 className="w-3 h-3" />
+                        <span>{sym}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onSelectSymbol(sym)}
+                        className="px-2 py-1 text-[11px] border-l border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800"
+                        title={`Load ${sym} in active workspace`}
+                      >
+                        Load
+                      </button>
+                    </div>
                   ))}
                 </div>
               </div>
@@ -673,7 +688,15 @@ export const WatchlistPortfolioAlertsView: React.FC<{
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-mono-tabular">
               {positions.map((p) => (
                 <tr key={p.id}>
-                  <td className="py-2 px-3 font-sans font-medium">{p.symbol}</td>
+                  <td className="py-2 px-3 font-sans font-medium">
+                    <button
+                      type="button"
+                      onClick={() => onOpenChart(p.symbol)}
+                      className="hover:text-blue-700 dark:hover:text-blue-400 hover:underline font-mono-tabular"
+                    >
+                      {p.symbol}
+                    </button>
+                  </td>
                   <td className="py-2 px-3 text-right">{p.quantity}</td>
                   <td className="py-2 px-3 text-right">₹{p.avgEntryPrice.toFixed(2)}</td>
                   <td className="py-2 px-3 text-right">₹{p.stopLoss} / ₹{p.targetPrice}</td>
@@ -682,6 +705,13 @@ export const WatchlistPortfolioAlertsView: React.FC<{
                     ₹{p.realizedPnl.toFixed(2)}
                   </td>
                   <td className="py-2 px-3 text-right font-sans space-x-2">
+                    <button
+                      type="button"
+                      onClick={() => onOpenChart(p.symbol)}
+                      className="text-blue-700 dark:text-blue-400 hover:underline"
+                    >
+                      Chart
+                    </button>
                     {p.status === 'OPEN' && (
                       <button
                         type="button"
@@ -691,7 +721,7 @@ export const WatchlistPortfolioAlertsView: React.FC<{
                           await closePortfolioPosition(userUid, p.id, pnl);
                           loadAll();
                         }}
-                        className="text-blue-700 dark:text-blue-400 hover:underline"
+                        className="text-slate-700 dark:text-slate-300 hover:underline"
                       >
                         Close @ Market
                       </button>
@@ -797,7 +827,8 @@ export const PerformanceTrackerView: React.FC<{
   reports: StoredResearchReport[];
   userUid: string | null;
   onRefresh: () => void;
-}> = ({ reports, userUid, onRefresh }) => {
+  onOpenChart: (sym: string) => void;
+}> = ({ reports, userUid, onRefresh, onOpenChart }) => {
   const closed = reports.filter((r) => r.outcomeStatus !== 'OPEN');
   const hits = closed.filter((r) => r.outcomeStatus === 'TARGET_HIT');
   const hitRate = closed.length > 0 ? ((hits.length / closed.length) * 100).toFixed(1) : '—';
@@ -869,7 +900,15 @@ export const PerformanceTrackerView: React.FC<{
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-mono-tabular">
                 {reports.map((r) => (
                   <tr key={r.id}>
-                    <td className="py-2.5 px-4 font-sans font-medium">{r.symbol}</td>
+                    <td className="py-2.5 px-4 font-sans font-medium">
+                      <button
+                        type="button"
+                        onClick={() => onOpenChart(r.symbol)}
+                        className="hover:text-blue-700 dark:hover:text-blue-400 hover:underline font-mono-tabular"
+                      >
+                        {r.symbol}
+                      </button>
+                    </td>
                     <td className="py-2.5 px-3 font-sans">{r.modelVersion}</td>
                     <td className="py-2.5 px-3 text-right">{r.researchScore}/100</td>
                     <td className="py-2.5 px-3 text-right">₹{r.entryPrice.toFixed(2)}</td>
@@ -878,6 +917,13 @@ export const PerformanceTrackerView: React.FC<{
                       {r.outcomeStatus} ({r.outcomeReturnPct >= 0 ? '+' : ''}{r.outcomeReturnPct.toFixed(1)}%)
                     </td>
                     <td className="py-2.5 px-4 text-right font-sans space-x-2">
+                      <button
+                        type="button"
+                        onClick={() => onOpenChart(r.symbol)}
+                        className="text-blue-700 dark:text-blue-400 hover:underline"
+                      >
+                        Chart
+                      </button>
                       {r.outcomeStatus === 'OPEN' && userUid === r.ownerId && (
                         <>
                           <button

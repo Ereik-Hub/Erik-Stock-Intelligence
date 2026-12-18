@@ -1,4 +1,4 @@
-import { Play, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import { BarChart2, Play, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import React from 'react';
 import type { HorizonId, HorizonScanResponse, HorizonScanSetupRow } from '../shared/types.ts';
 
@@ -47,6 +47,7 @@ interface Props {
   onRunScan: (appendNextBatch?: boolean) => void;
   onResetFiltersAndScan: () => void;
   onSelectSymbol: (symbol: string) => void;
+  onOpenChart: (symbol: string) => void;
   onSendRowToRiskSizer: (row: HorizonScanSetupRow) => void;
   onOpenPaperTradeRow: (row: HorizonScanSetupRow) => void;
 }
@@ -63,6 +64,7 @@ export const HorizonScannerPanel: React.FC<Props> = ({
   onRunScan,
   onResetFiltersAndScan,
   onSelectSymbol,
+  onOpenChart,
   onSendRowToRiskSizer,
   onOpenPaperTradeRow,
 }) => {
@@ -377,6 +379,14 @@ export const HorizonScannerPanel: React.FC<Props> = ({
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
+                          onClick={() => onOpenChart(row.symbol)}
+                          className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-400 rounded hover:bg-blue-100 dark:hover:bg-blue-900/50 whitespace-nowrap"
+                        >
+                          <BarChart2 className="w-3 h-3" />
+                          <span>Chart</span>
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => onSelectSymbol(row.symbol)}
                           className="px-2 py-1 text-[11px] font-medium border border-slate-200 dark:border-slate-700 rounded hover:bg-white dark:hover:bg-slate-900 whitespace-nowrap"
                         >
@@ -393,7 +403,7 @@ export const HorizonScannerPanel: React.FC<Props> = ({
                           <button
                             type="button"
                             onClick={() => onOpenPaperTradeRow(row)}
-                            className="px-2 py-1 text-[11px] font-medium border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-400 rounded hover:bg-blue-50 dark:hover:bg-blue-950/40 whitespace-nowrap"
+                            className="px-2 py-1 text-[11px] font-medium border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 rounded hover:bg-emerald-50 dark:hover:bg-emerald-950/40 whitespace-nowrap"
                           >
                             Paper
                           </button>

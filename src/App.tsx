@@ -27,6 +27,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { AngelOneConnectionPanel } from './components/AngelOnePanels.tsx';
 import type { HorizonScannerFilters } from './components/HorizonScannerPanel.tsx';
+import { QuickChartDrawer } from './components/QuickChartDrawer.tsx';
 import { auth, logOut, signInWithGoogle } from './lib/firebase.ts';
 import {
   addPortfolioPosition,
@@ -185,8 +186,9 @@ function AppShell() {
   const [searchLoading, setSearchLoading] = useState(false);
   const searchBoxRef = useRef<HTMLDivElement | null>(null);
 
-  // Real-Time Polling Control
+  // Real-Time Polling & Live Chart Drawer Control
   const [liveSyncEnabled, setLiveSyncEnabled] = useState(true);
+  const [chartDrawerSymbol, setChartDrawerSymbol] = useState<string | null>(null);
   const liveTickInFlightRef = useRef(false);
   const overviewInFlightRef = useRef(false);
 
@@ -586,6 +588,11 @@ function AppShell() {
     loadStockBundle(sym);
   };
 
+  const openQuickChart = useCallback((sym: string) => {
+    setSearchOpen(false);
+    setChartDrawerSymbol(sym);
+  }, []);
+
   const handlePublishReport = async () => {
     if (!authUser) {
       handleSignIn();
@@ -804,13 +811,15 @@ function AppShell() {
                     ) : (
                       <div className="divide-y divide-slate-100 dark:divide-slate-800">
                         {searchResults.map((item) => (
-                          <button
+                          <div
                             key={item.symbol}
-                            type="button"
-                            onClick={() => handleSelectSymbolFromChild(item.symbol)}
-                            className="w-full px-3 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-900 flex items-center justify-between gap-3 text-xs"
+                            className="w-full px-3 py-2 hover:bg-slate-50 dark:hover:bg-slate-900 flex items-center justify-between gap-2 text-xs"
                           >
-                            <div className="min-w-0">
+                            <button
+                              type="button"
+                              onClick={() => handleSelectSymbolFromChild(item.symbol)}
+                              className="flex-1 min-w-0 text-left"
+                            >
                               <div className="font-mono-tabular font-semibold text-slate-900 dark:text-slate-100 truncate">
                                 {item.ticker}
                                 <span className="ml-1.5 font-normal text-slate-400">
@@ -818,10 +827,18 @@ function AppShell() {
                                   {item.scripCode ? ` #${item.scripCode}` : ''}
                                 </span>
                               </div>
-                              <div className="text-[11px] text-slate-500 truncate">{item.companyName}</div>
-                            </div>
-                            <span className="text-[10px] font-mono-tabular text-slate-400 shrink-0">{item.sector}</span>
-                          </button>
+                              <div className="text-[11px] text-slate-500 truncate">
+                                {item.companyName} · {item.sector}
+                              </div>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openQuickChart(item.symbol)}
+                              className="px-2 py-1 text-[11px] font-medium bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-400 rounded hover:bg-blue-100 dark:hover:bg-blue-900/50 whitespace-nowrap shrink-0"
+                            >
+                              Chart
+                            </button>
+                          </div>
                         ))}
                       </div>
                     )}
@@ -872,6 +889,15 @@ function AppShell() {
                   </span>
                 </div>
               )}
+
+              <button
+                type="button"
+                onClick={() => openQuickChart(activeSymbol)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-blue-700 hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-700 text-white rounded-md font-medium whitespace-nowrap"
+              >
+                <BarChart3 className="w-3.5 h-3.5" />
+                <span>Live Chart</span>
+              </button>
 
               <button
                 type="button"
@@ -930,6 +956,7 @@ function AppShell() {
                 marketDepth={marketDepth}
                 angelConnected={Boolean(angelStatus?.connected)}
                 onSelectSymbol={handleSelectSymbolFromChild}
+                onOpenChart={openQuickChart}
                 onNavigateModule={(m) => setActiveModule(m as ModuleId)}
               />
             )}
@@ -993,6 +1020,7 @@ function AppShell() {
                   runHorizonScan(activeModule as HorizonId, { overrideFilters: relaxed });
                 }}
                 onSelectSymbol={handleSelectSymbolFromChild}
+                onOpenChart={openQuickChart}
                 onSendRowToRiskSizer={(row) => {
                   handleSelectSymbolFromChild(row.symbol);
                   setRiskPrefill({
@@ -1013,6 +1041,8 @@ function AppShell() {
                 intradayCandles={intradayCandles}
                 technicals={technicals}
                 marketDepth={marketDepth}
+                liveSyncEnabled={liveSyncEnabled}
+                onToggleLiveSync={() => setLiveSyncEnabled((v) => !v)}
                 onOpenAngelGuide={() => setActiveModule('angel_one')}
               />
             )}
@@ -1039,6 +1069,7 @@ function AppShell() {
                   handleSelectSymbolFromChild(sym);
                   setActiveModule('swing');
                 }}
+                onOpenChart={openQuickChart}
               />
             )}
 
@@ -1074,6 +1105,7 @@ function AppShell() {
                   handleSelectSymbolFromChild(sym);
                   setActiveModule('technicals');
                 }}
+                onOpenChart={openQuickChart}
               />
             )}
 
@@ -1082,6 +1114,7 @@ function AppShell() {
                 reports={trackReports}
                 userUid={authUser?.uid ?? null}
                 onRefresh={loadTrackRecord}
+                onOpenChart={openQuickChart}
               />
             )}
 
@@ -1092,6 +1125,21 @@ function AppShell() {
               />
             )}
           </div>
+
+          <QuickChartDrawer
+            open={chartDrawerSymbol !== null}
+            symbol={chartDrawerSymbol ?? activeSymbol}
+            initialQuote={activeQuote}
+            initialDepth={marketDepth}
+            liveSyncEnabled={liveSyncEnabled}
+            onToggleLiveSync={() => setLiveSyncEnabled((v) => !v)}
+            onClose={() => setChartDrawerSymbol(null)}
+            onExpandFullTerminal={(sym) => {
+              handleSelectSymbolFromChild(sym);
+              setActiveModule('technicals');
+            }}
+            onOpenAngelGuide={() => setActiveModule('angel_one')}
+          />
 
           <footer className="border-t border-slate-200 dark:border-slate-800 px-6 py-4 text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-between gap-4">
             <span>ERIK Stock Intelligence · Quantitative NSE & BSE Research Platform</span>

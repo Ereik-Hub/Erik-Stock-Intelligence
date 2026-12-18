@@ -466,4 +466,17 @@ export interface AngelOneStatusSummary {
   lastError: string | null;
 }
 
+export type ChartInterval = '1m' | '5m' | '15m' | '30m' | '1h' | '1d' | '1wk';
 
+export type ChartRange = '1d' | '5d' | '1mo' | '3mo' | '6mo' | '1y' | '2y' | '5y';
+
+export interface ChartCandlesResponse {
+  symbol: string;
+  interval: ChartInterval;
+  range: ChartRange;
+  quote: QuoteSnapshot;
+  candles: Candle[];
+  marketDepth: MarketDepthSnapshot | null;
+  feedMode: 'ANGEL_HYBRID' | 'YAHOO_FALLBACK';
+  fetchedAt: string;
+}

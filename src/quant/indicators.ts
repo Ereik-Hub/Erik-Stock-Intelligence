@@ -469,3 +469,306 @@ export function buildTechnicalSummary(rawCandles: Candle[], intradayCandles?: Ca
     },
   };
 }
+
+export function computeWMA(values: number[], period: number): Array<number | null> {
+  const out: Array<number | null> = new Array(values.length).fill(null);
+  if (period <= 0 || values.length < period) return out;
+  const weightSum = (period * (period + 1)) / 2;
+  for (let i = period - 1; i < values.length; i++) {
+    let weighted = 0;
+    for (let j = 0; j < period; j++) {
+      weighted += values[i - period + 1 + j] * (j + 1);
+    }
+    out[i] = round2(weighted / weightSum);
+  }
+  return out;
+}
+
+/**
+ * Rolling session VWAP anchored by IST calendar day (resets each trading session when intraday bars are present).
+ */
+export function computeRollingVWAP(candles: Candle[]): Array<number | null> {
+  const out: Array<number | null> = new Array(candles.length).fill(null);
+  let currentDay = '';
+  let cumPV = 0;
+  let cumVol = 0;
+  const istOffsetMs = 19_800_000; // +05:30 IST
+
+  for (let i = 0; i < candles.length; i++) {
+    const c = candles[i];
+    const istDay = new Date(c.timestamp + istOffsetMs).toISOString().slice(0, 10);
+    if (istDay !== currentDay) {
+      currentDay = istDay;
+      cumPV = 0;
+      cumVol = 0;
+    }
+    const typical = (c.high + c.low + c.close) / 3;
+    const vol = c.volume > 0 ? c.volume : 1;
+    cumPV += typical * vol;
+    cumVol += vol;
+    out[i] = cumVol > 0 ? round2(cumPV / cumVol) : null;
+  }
+  return out;
+}
+
+export function computeParabolicSAR(
+  candles: Candle[],
+  step = 0.02,
+  maxStep = 0.2,
+): Array<number | null> {
+  const out: Array<number | null> = new Array(candles.length).fill(null);
+  if (candles.length < 3) return out;
+
+  let isUp = candles[1].close >= candles[0].close;
+  let af = step;
+  let ep = isUp ? Math.max(candles[0].high, candles[1].high) : Math.min(candles[0].low, candles[1].low);
+  let sar = isUp ? candles[0].low : candles[0].high;
+  out[1] = round2(sar);
+
+  for (let i = 2; i < candles.length; i++) {
+    const prev = candles[i - 1];
+    const curr = candles[i];
+    sar = sar + af * (ep - sar);
+
+    if (isUp) {
+      sar = Math.min(sar, prev.low, candles[i - 2].low);
+      if (curr.low < sar) {
+        isUp = false;
+        sar = ep;
+        ep = curr.low;
+        af = step;
+      } else {
+        if (curr.high > ep) {
+          ep = curr.high;
+          af = Math.min(maxStep, af + step);
+        }
+      }
+    } else {
+      sar = Math.max(sar, prev.high, candles[i - 2].high);
+      if (curr.high > sar) {
+        isUp = true;
+        sar = ep;
+        ep = curr.high;
+        af = step;
+      } else {
+        if (curr.low < ep) {
+          ep = curr.low;
+          af = Math.min(maxStep, af + step);
+        }
+      }
+    }
+    out[i] = round2(sar);
+  }
+  return out;
+}
+
+export function computeIchimoku(
+  candles: Candle[],
+  tenkanPeriod = 9,
+  kijunPeriod = 26,
+  senkouBPeriod = 52,
+): {
+  tenkan: Array<number | null>;
+  kijun: Array<number | null>;
+  senkouA: Array<number | null>;
+  senkouB: Array<number | null>;
+} {
+  const len = candles.length;
+  const midpoint = (endIdx: number, period: number): number | null => {
+    if (endIdx < period - 1) return null;
+    let hi = -Infinity;
+    let lo = Infinity;
+    for (let j = endIdx - period + 1; j <= endIdx; j++) {
+      if (candles[j].high > hi) hi = candles[j].high;
+      if (candles[j].low < lo) lo = candles[j].low;
+    }
+    return round2((hi + lo) / 2);
+  };
+
+  const tenkan = candles.map((_, i) => midpoint(i, tenkanPeriod));
+  const kijun = candles.map((_, i) => midpoint(i, kijunPeriod));
+  const senkouA: Array<number | null> = new Array(len).fill(null);
+  const senkouB: Array<number | null> = new Array(len).fill(null);
+
+  for (let i = 0; i < len; i++) {
+    const t = tenkan[i];
+    const k = kijun[i];
+    if (t !== null && k !== null) {
+      senkouA[i] = round2((t + k) / 2);
+    }
+    senkouB[i] = midpoint(i, senkouBPeriod);
+  }
+  return { tenkan, kijun, senkouA, senkouB };
+}
+
+export function computeDonchian(
+  candles: Candle[],
+  period = 20,
+): {
+  upper: Array<number | null>;
+  middle: Array<number | null>;
+  lower: Array<number | null>;
+} {
+  const len = candles.length;
+  const upper: Array<number | null> = new Array(len).fill(null);
+  const middle: Array<number | null> = new Array(len).fill(null);
+  const lower: Array<number | null> = new Array(len).fill(null);
+
+  for (let i = period - 1; i < len; i++) {
+    let hi = -Infinity;
+    let lo = Infinity;
+    for (let j = i - period + 1; j <= i; j++) {
+      if (candles[j].high > hi) hi = candles[j].high;
+      if (candles[j].low < lo) lo = candles[j].low;
+    }
+    upper[i] = round2(hi);
+    lower[i] = round2(lo);
+    middle[i] = round2((hi + lo) / 2);
+  }
+  return { upper, middle, lower };
+}
+
+export function computeKeltner(
+  candles: Candle[],
+  period = 20,
+  mult = 2,
+): {
+  upper: Array<number | null>;
+  middle: Array<number | null>;
+  lower: Array<number | null>;
+} {
+  const closes = candles.map((c) => c.close);
+  const middle = computeEMA(closes, period);
+  const atr = computeATR(candles, Math.min(14, period));
+  const upper: Array<number | null> = new Array(candles.length).fill(null);
+  const lower: Array<number | null> = new Array(candles.length).fill(null);
+
+  for (let i = 0; i < candles.length; i++) {
+    const m = middle[i];
+    const a = atr[i];
+    if (m !== null && a !== null) {
+      upper[i] = round2(m + mult * a);
+      lower[i] = round2(m - mult * a);
+    }
+  }
+  return { upper, middle, lower };
+}
+
+export function computeStochastic(
+  candles: Candle[],
+  kPeriod = 14,
+  smoothK = 3,
+  dPeriod = 3,
+): {
+  kLine: Array<number | null>;
+  dLine: Array<number | null>;
+} {
+  const len = candles.length;
+  const rawK: Array<number | null> = new Array(len).fill(null);
+
+  for (let i = kPeriod - 1; i < len; i++) {
+    let hi = -Infinity;
+    let lo = Infinity;
+    for (let j = i - kPeriod + 1; j <= i; j++) {
+      if (candles[j].high > hi) hi = candles[j].high;
+      if (candles[j].low < lo) lo = candles[j].low;
+    }
+    const span = hi - lo;
+    rawK[i] = span <= 0 ? 50 : round2(((candles[i].close - lo) / span) * 100);
+  }
+
+  const smoothNullable = (src: Array<number | null>, win: number): Array<number | null> => {
+    const out: Array<number | null> = new Array(src.length).fill(null);
+    if (win <= 1) return [...src];
+    for (let i = 0; i < src.length; i++) {
+      let sum = 0;
+      let count = 0;
+      for (let j = i - win + 1; j <= i; j++) {
+        if (j >= 0 && src[j] !== null) {
+          sum += src[j] as number;
+          count++;
+        }
+      }
+      if (count === win) out[i] = round2(sum / win);
+    }
+    return out;
+  };
+
+  const kLine = smoothNullable(rawK, smoothK);
+  const dLine = smoothNullable(kLine, dPeriod);
+  return { kLine, dLine };
+}
+
+export function computeCCI(candles: Candle[], period = 20): Array<number | null> {
+  const len = candles.length;
+  const out: Array<number | null> = new Array(len).fill(null);
+  if (period <= 1 || len < period) return out;
+  const typicals = candles.map((c) => (c.high + c.low + c.close) / 3);
+
+  for (let i = period - 1; i < len; i++) {
+    let sum = 0;
+    for (let j = i - period + 1; j <= i; j++) sum += typicals[j];
+    const sma = sum / period;
+    let madSum = 0;
+    for (let j = i - period + 1; j <= i; j++) madSum += Math.abs(typicals[j] - sma);
+    const mad = madSum / period;
+    out[i] = mad === 0 ? 0 : round2((typicals[i] - sma) / (0.015 * mad));
+  }
+  return out;
+}
+
+export function computeWilliamsR(candles: Candle[], period = 14): Array<number | null> {
+  const len = candles.length;
+  const out: Array<number | null> = new Array(len).fill(null);
+  if (period <= 0 || len < period) return out;
+
+  for (let i = period - 1; i < len; i++) {
+    let hi = -Infinity;
+    let lo = Infinity;
+    for (let j = i - period + 1; j <= i; j++) {
+      if (candles[j].high > hi) hi = candles[j].high;
+      if (candles[j].low < lo) lo = candles[j].low;
+    }
+    const span = hi - lo;
+    out[i] = span <= 0 ? -50 : round2(((hi - candles[i].close) / span) * -100);
+  }
+  return out;
+}
+
+export function computeOBV(candles: Candle[]): number[] {
+  if (candles.length === 0) return [];
+  const out: number[] = [0];
+  let obv = 0;
+  for (let i = 1; i < candles.length; i++) {
+    if (candles[i].close > candles[i - 1].close) obv += candles[i].volume;
+    else if (candles[i].close < candles[i - 1].close) obv -= candles[i].volume;
+    out.push(obv);
+  }
+  return out;
+}
+
+export function computeHeikinAshi(candles: Candle[]): Candle[] {
+  if (candles.length === 0) return [];
+  const out: Candle[] = [];
+  let prevOpen = (candles[0].open + candles[0].close) / 2;
+  let prevClose = (candles[0].open + candles[0].high + candles[0].low + candles[0].close) / 4;
+
+  for (let i = 0; i < candles.length; i++) {
+    const c = candles[i];
+    const haClose = (c.open + c.high + c.low + c.close) / 4;
+    const haOpen = i === 0 ? prevOpen : (prevOpen + prevClose) / 2;
+    const haHigh = Math.max(c.high, haOpen, haClose);
+    const haLow = Math.min(c.low, haOpen, haClose);
+    out.push({
+      ...c,
+      open: round2(haOpen),
+      high: round2(haHigh),
+      low: round2(haLow),
+      close: round2(haClose),
+    });
+    prevOpen = haOpen;
+    prevClose = haClose;
+  }
+  return out;
+}
+

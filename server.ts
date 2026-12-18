@@ -23,6 +23,7 @@ import {
   fetchFullStockBundle,
   fetchLiveQuoteSnapshot,
   fetchMarketOverview,
+  fetchMultiTimeframeChart,
 } from './server/marketData.ts';
 import {
   ensureUniverseLoaded,
@@ -41,6 +42,8 @@ import {
 } from './src/quant/scoring.ts';
 import type {
   BacktestRequest,
+  ChartInterval,
+  ChartRange,
   HorizonId,
   HorizonScanResponse,
   HorizonScanSetupRow,
@@ -69,6 +72,7 @@ app.get('/api/docs', (_req, res) => {
       { method: 'GET', path: '/api/market/overview', auth: 'Public', description: 'Live NSE/BSE indices, sectoral rotation metrics, and indexed equity counts' },
       { method: 'GET', path: '/api/stocks/search?q=&exchange=', auth: 'Public', description: 'Search all NSE & BSE listed equities by ticker, BSE code, company name, or ISIN' },
       { method: 'GET', path: '/api/stocks/:symbol/live', auth: 'Public', description: 'Real-time 3s equity LTP, OHLCV tick, and 5-level Angel One SmartAPI market depth' },
+      { method: 'GET', path: '/api/stocks/:symbol/chart?interval=&range=', auth: 'Public', description: 'Multi-timeframe OHLCV candles (1m, 5m, 15m, 30m, 1h, 1d, 1wk) with live Angel One LTP merge' },
       { method: 'GET', path: '/api/stocks/:symbol/bundle', auth: 'Public', description: 'Live quote, adjusted OHLCV, technicals, and fundamentals' },
       { method: 'POST', path: '/api/analysis/horizon', auth: 'Public', description: 'Versioned horizon scoring & compliance gate evaluation' },
       { method: 'POST', path: '/api/horizons/scan', auth: 'Public', description: 'Full-universe NSE/BSE Horizon Engine scanner with entry, exit, stop-loss & R:R filtering' },
@@ -159,6 +163,32 @@ app.get('/api/stocks/:symbol/live', async (req, res) => {
   } catch (err) {
     res.status(502).json({
       error: err instanceof Error ? err.message : 'Failed to fetch live equity tick.',
+    });
+  }
+});
+
+// --- Multi-Timeframe Live Chart Candles ---
+app.get('/api/stocks/:symbol/chart', async (req, res) => {
+  try {
+    const symbol = await resolveSymbolInput(req.params.symbol);
+    if (!isValidSymbolFormat(symbol)) {
+      res.status(400).json({ error: 'Invalid NSE/BSE symbol format.' });
+      return;
+    }
+    const validIntervals: ChartInterval[] = ['1m', '5m', '15m', '30m', '1h', '1d', '1wk'];
+    const rawInterval = String(req.query.interval ?? '1d') as ChartInterval;
+    const interval: ChartInterval = validIntervals.includes(rawInterval) ? rawInterval : '1d';
+
+    const validRanges: ChartRange[] = ['1d', '5d', '1mo', '3mo', '6mo', '1y', '2y', '5y'];
+    const rawRange = String(req.query.range ?? '') as ChartRange;
+    const range: ChartRange | undefined = validRanges.includes(rawRange) ? rawRange : undefined;
+
+    const chart = await fetchMultiTimeframeChart(symbol, interval, range);
+    res.json(chart);
+  } catch (err) {
+    console.error('Chart fetch error:', err);
+    res.status(502).json({
+      error: err instanceof Error ? err.message : 'Failed to fetch multi-timeframe OHLCV chart.',
     });
   }
 });
