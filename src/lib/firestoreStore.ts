@@ -4,6 +4,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  enableNetwork,
   getDoc,
   getDocs,
   limit,
@@ -140,65 +141,39 @@ export async function logAuditEvent(
   }
 }
 
-export async function ensureUserProfile(user: User): Promise<StoredUserProfile> {
-  const path = `users/${user.uid}`;
+function isTransientOfflineError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  const msg = err.message.toLowerCase();
+  return (
+    msg.includes('client is offline') ||
+    msg.includes('unavailable') ||
+    msg.includes('network-request-failed')
+  );
+}
+
+async function syncUserProfileOnce(user: User): Promise<StoredUserProfile> {
   const normalizedEmail = user.email?.trim().toLowerCase() ?? '';
   const isBootstrapAdmin =
     Boolean(user.emailVerified) && normalizedEmail === BOOTSTRAP_ADMIN_EMAIL;
 
-  try {
-    const userRef = doc(db, 'users', user.uid);
-    const snap = await getDoc(userRef);
+  const userRef = doc(db, 'users', user.uid);
+  const snap = await getDoc(userRef);
 
-    if (!snap.exists()) {
-      const role: UserRole = isBootstrapAdmin ? 'admin' : 'analyst';
-      const profile: StoredUserProfile = {
-        uid: user.uid,
-        email: normalizedEmail || user.email || 'unknown@erik.in',
-        displayName: (user.displayName || user.email?.split('@')[0] || 'Analyst').slice(0, 120),
-        role,
-      };
-      await setDoc(userRef, {
-        ...profile,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-
-      if (isBootstrapAdmin) {
-        const adminRef = doc(db, 'admins', user.uid);
-        const adminSnap = await getDoc(adminRef);
-        if (!adminSnap.exists()) {
-          await setDoc(adminRef, {
-            uid: user.uid,
-            grantedBy: 'system_bootstrap',
-            createdAt: serverTimestamp(),
-          });
-        }
-      }
-
-      await logAuditEvent(user.uid, 'USER_REGISTERED', 'users', user.uid, `Initialized ${role} profile`);
-      return profile;
-    }
-
-    const data = snap.data();
-    let effectiveRole: UserRole = (data.role as UserRole) || 'analyst';
+  if (!snap.exists()) {
+    const role: UserRole = isBootstrapAdmin ? 'admin' : 'analyst';
+    const profile: StoredUserProfile = {
+      uid: user.uid,
+      email: normalizedEmail || user.email || 'unknown@erik.in',
+      displayName: (user.displayName || user.email?.split('@')[0] || 'Analyst').slice(0, 120),
+      role,
+    };
+    await setDoc(userRef, {
+      ...profile,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
 
     if (isBootstrapAdmin) {
-      if (effectiveRole !== 'admin') {
-        await updateDoc(userRef, {
-          role: 'admin',
-          email: normalizedEmail || String(data.email || BOOTSTRAP_ADMIN_EMAIL),
-          updatedAt: serverTimestamp(),
-        });
-        await logAuditEvent(
-          user.uid,
-          'PROFILE_ELEVATED',
-          'users',
-          user.uid,
-          'Self-healed verified bootstrap admin role in Firestore profile',
-        );
-      }
-
       const adminRef = doc(db, 'admins', user.uid);
       const adminSnap = await getDoc(adminRef);
       if (!adminSnap.exists()) {
@@ -208,16 +183,68 @@ export async function ensureUserProfile(user: User): Promise<StoredUserProfile> 
           createdAt: serverTimestamp(),
         });
       }
-      effectiveRole = 'admin';
     }
 
-    return {
-      uid: user.uid,
-      email: String(data.email || user.email || ''),
-      displayName: String(data.displayName || user.displayName || 'Analyst'),
-      role: effectiveRole,
-    };
+    await logAuditEvent(user.uid, 'USER_REGISTERED', 'users', user.uid, `Initialized ${role} profile`);
+    return profile;
+  }
+
+  const data = snap.data();
+  let effectiveRole: UserRole = (data.role as UserRole) || 'analyst';
+
+  if (isBootstrapAdmin) {
+    if (effectiveRole !== 'admin') {
+      await updateDoc(userRef, {
+        role: 'admin',
+        email: normalizedEmail || String(data.email || BOOTSTRAP_ADMIN_EMAIL),
+        updatedAt: serverTimestamp(),
+      });
+      await logAuditEvent(
+        user.uid,
+        'PROFILE_ELEVATED',
+        'users',
+        user.uid,
+        'Self-healed verified bootstrap admin role in Firestore profile',
+      );
+    }
+
+    const adminRef = doc(db, 'admins', user.uid);
+    const adminSnap = await getDoc(adminRef);
+    if (!adminSnap.exists()) {
+      await setDoc(adminRef, {
+        uid: user.uid,
+        grantedBy: 'system_bootstrap',
+        createdAt: serverTimestamp(),
+      });
+    }
+    effectiveRole = 'admin';
+  }
+
+  return {
+    uid: user.uid,
+    email: String(data.email || user.email || ''),
+    displayName: String(data.displayName || user.displayName || 'Analyst'),
+    role: effectiveRole,
+  };
+}
+
+export async function ensureUserProfile(user: User): Promise<StoredUserProfile> {
+  const path = `users/${user.uid}`;
+  try {
+    return await syncUserProfileOnce(user);
   } catch (err) {
+    if (
+      isTransientOfflineError(err) &&
+      (typeof navigator === 'undefined' || navigator.onLine !== false)
+    ) {
+      try {
+        await enableNetwork(db);
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        return await syncUserProfileOnce(user);
+      } catch (retryErr) {
+        handleFirestoreError(retryErr, OperationType.GET, path);
+      }
+    }
     handleFirestoreError(err, OperationType.GET, path);
   }
 }

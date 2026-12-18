@@ -8,9 +8,9 @@ import type {
   QuoteSnapshot,
   ScoringModelDefinition,
   TechnicalSummary,
-} from '../shared/types.ts';
-import { evaluateComplianceGate, type GateCheckConfig } from './gates.ts';
-import { round2 } from './indicators.ts';
+} from '../shared/types.js';
+import { evaluateComplianceGate, type GateCheckConfig } from './gates.js';
+import { round2 } from './indicators.js';
 
 export const DEFAULT_SCORING_MODELS: ScoringModelDefinition[] = [
   {

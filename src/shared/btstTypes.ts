@@ -1,4 +1,4 @@
-import type { Candle, Exchange, MarketDepthSnapshot, VerifiedNewsItem } from './types.ts';
+import type { Candle, Exchange, MarketDepthSnapshot, VerifiedNewsItem } from './types.js';
 
 export type BtstTimeframeId = '1wk' | '1d' | '1h' | '30m' | '15m' | '5m';
 

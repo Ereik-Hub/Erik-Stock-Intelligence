@@ -6,9 +6,9 @@ import type {
   SwingRiskCalculationInput,
   SwingRiskCalculationResult,
   SwingTrailingMethod,
-} from '../shared/swingTypes.ts';
-import type { Candle } from '../shared/types.ts';
-import { computeIndianStatutoryCharges } from './backtester.ts';
+} from '../shared/swingTypes.js';
+import type { Candle } from '../shared/types.js';
+import { computeIndianStatutoryCharges } from './backtester.js';
 import {
   applyAdjustedCloseRatio,
   computeADX,
@@ -21,7 +21,7 @@ import {
   computeRSI,
   computeSupertrend,
   round2,
-} from './indicators.ts';
+} from './indicators.js';
 
 const CDSL_DP_SELL_CHARGE_INR = 15.93;
 

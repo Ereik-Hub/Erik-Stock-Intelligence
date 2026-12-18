@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { runIntradayBacktest } from '../src/quant/intradayBacktester.ts';
+import { runIntradayBacktest } from '../src/quant/intradayBacktester.js';
 import {
   computeTrailingStopLevel,
   evaluateIntradaySetup,
-} from '../src/quant/intradayEngine.ts';
+} from '../src/quant/intradayEngine.js';
 import {
   aggregateCandlesTo3m,
   buildIntradayMultiTimeframe,
@@ -15,17 +15,17 @@ import {
   computeIntradayOrderFlow,
   computeIntradayTechnicalProfile,
   computeROC,
-} from '../src/quant/intradayIndicators.ts';
+} from '../src/quant/intradayIndicators.js';
 import {
   calculateIntradayCapitalRisk,
   evaluateIntradayExitSignals,
-} from '../src/quant/intradayRisk.ts';
+} from '../src/quant/intradayRisk.js';
 import {
   detectIntradayPatterns,
   evaluateIntradayStrategies,
-} from '../src/quant/intradayStrategies.ts';
-import { DEFAULT_INTRADAY_SCREENER_CONFIG, DEFAULT_INTRADAY_WEIGHTS } from '../src/shared/intradayTypes.ts';
-import type { Candle, MarketDepthSnapshot } from '../src/shared/types.ts';
+} from '../src/quant/intradayStrategies.js';
+import { DEFAULT_INTRADAY_SCREENER_CONFIG, DEFAULT_INTRADAY_WEIGHTS } from '../src/shared/intradayTypes.js';
+import type { Candle, MarketDepthSnapshot } from '../src/shared/types.js';
 
 function makeIntraday5mSession(bars = 40, startPrice = 1000, bullishBreakout = true): Candle[] {
   // 09:15 IST = 03:45 UTC on 2026-12-16

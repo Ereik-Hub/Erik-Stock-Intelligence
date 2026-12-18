@@ -1,34 +1,34 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { evaluateFundamentals } from '../src/quant/fundamentals.ts';
+import { evaluateFundamentals } from '../src/quant/fundamentals.js';
 import {
   classifySwingMarketRegime,
   computeSwingScheduleState,
   evaluateSwingFundamentals,
   evaluateSwingSetup,
-} from '../src/quant/swingEngine.ts';
+} from '../src/quant/swingEngine.js';
 import {
   aggregateCandlesToMonthly,
   aggregateCandlesToSession4h,
   buildSwingMultiTimeframeAnalysis,
   buildSwingTechnicalProfile,
-} from '../src/quant/swingIndicators.ts';
+} from '../src/quant/swingIndicators.js';
 import {
   detectSwingCandlestickPatterns,
   detectSwingChartPatterns,
   evaluateAllSwingStrategies,
-} from '../src/quant/swingPatternsAndStrategies.ts';
+} from '../src/quant/swingPatternsAndStrategies.js';
 import {
   calculateSwingPositionRisk,
   evaluateSwingExitSignals,
   runSwingHistoricalBacktest,
-} from '../src/quant/swingRiskAndBacktest.ts';
+} from '../src/quant/swingRiskAndBacktest.js';
 import {
   DEFAULT_SWING_SCREENER_CONFIG,
   DEFAULT_SWING_WEIGHTS,
   type SwingPositionInput,
-} from '../src/shared/swingTypes.ts';
-import type { Candle, QuoteSnapshot } from '../src/shared/types.ts';
+} from '../src/shared/swingTypes.js';
+import type { Candle, QuoteSnapshot } from '../src/shared/types.js';
 
 function makeDailyTrendCandles(count = 260, startPrice = 400, drift = 1.15, breakoutTail = true): Candle[] {
   const out: Candle[] = [];

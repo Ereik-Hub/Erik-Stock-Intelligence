@@ -9,9 +9,9 @@ import {
   type SwingStrategyEvaluation,
   type SwingStrategyId,
   type SwingTechnicalProfile,
-} from '../shared/swingTypes.ts';
-import type { Candle, FundamentalMetrics, VerifiedNewsItem } from '../shared/types.ts';
-import { applyAdjustedCloseRatio, computeATR, computeBollinger, computeEMA, round2 } from './indicators.ts';
+} from '../shared/swingTypes.js';
+import type { Candle, FundamentalMetrics, VerifiedNewsItem } from '../shared/types.js';
+import { applyAdjustedCloseRatio, computeATR, computeBollinger, computeEMA, round2 } from './indicators.js';
 
 function avgVol(candles: Candle[], endIdx: number, lookback = 20): number {
   const start = Math.max(0, endIdx - lookback);

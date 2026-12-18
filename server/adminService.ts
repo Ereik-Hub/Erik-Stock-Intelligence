@@ -1,20 +1,20 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { AdminDiagnosticsSummary, HorizonId, ScoringModelDefinition } from '../src/shared/types.ts';
-import { DEFAULT_SCORING_MODELS } from '../src/quant/scoring.ts';
+import type { AdminDiagnosticsSummary, HorizonId, ScoringModelDefinition } from '../src/shared/types.js';
+import { DEFAULT_SCORING_MODELS } from '../src/quant/scoring.js';
 import {
   clearAngelQuoteCache,
   getAngelRuntimeMetrics,
   getAngelStatusAsync,
-} from './angelOne.ts';
+} from './angelOne.js';
 import {
   ADMIN_EMAIL,
   getAdminFirestore,
   hasExplicitFirestoreAdminCredentials,
-} from './authMiddleware.ts';
-import { clearMarketDataCache, getMarketCacheStats } from './marketData.ts';
-import { ensureUniverseLoaded, getUniverseStats } from './universeRegistry.ts';
+} from './authMiddleware.js';
+import { clearMarketDataCache, getMarketCacheStats } from './marketData.js';
+import { ensureUniverseLoaded, getUniverseStats } from './universeRegistry.js';
 
 const SCORING_TMP_FILE = path.join(os.tmpdir(), 'erik-scoring-models.json');
 const customModelsByHorizon = new Map<HorizonId, ScoringModelDefinition>();

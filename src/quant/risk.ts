@@ -1,5 +1,5 @@
-import type { RiskCalculationInput, RiskCalculationResult } from '../shared/types.ts';
-import { round2 } from './indicators.ts';
+import type { RiskCalculationInput, RiskCalculationResult } from '../shared/types.js';
+import { round2 } from './indicators.js';
 
 export function calculateRiskAndPositionSize(input: RiskCalculationInput): RiskCalculationResult {
   const messages: string[] = [];

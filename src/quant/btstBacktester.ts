@@ -2,10 +2,10 @@ import type {
   BtstBacktestRequest,
   BtstBacktestResult,
   BtstBacktestTrade,
-} from '../shared/btstTypes.ts';
-import type { Candle } from '../shared/types.ts';
-import { computeCLP } from './btstIndicators.ts';
-import { computeEMA, computeRSI, computeSMA, round2 } from './indicators.ts';
+} from '../shared/btstTypes.js';
+import type { Candle } from '../shared/types.js';
+import { computeCLP } from './btstIndicators.js';
+import { computeEMA, computeRSI, computeSMA, round2 } from './indicators.js';
 
 /**
  * Dedicated BTST Overnight Backtesting Engine (Spec §19).

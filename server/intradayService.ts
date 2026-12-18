@@ -1,5 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
-import type { Candle, VerifiedNewsItem } from '../src/shared/types.ts';
+import type { Candle, VerifiedNewsItem } from '../src/shared/types.js';
 import {
   DEFAULT_INTRADAY_SCREENER_CONFIG,
   DEFAULT_INTRADAY_WEIGHTS,
@@ -9,12 +9,12 @@ import {
   type IntradayScoreWeights,
   type IntradayScreenerConfig,
   type IntradaySetupAnalysis,
-} from '../src/shared/intradayTypes.ts';
-import { formatIstTimestamp } from '../src/quant/btstEngine.ts';
+} from '../src/shared/intradayTypes.js';
+import { formatIstTimestamp } from '../src/quant/btstEngine.js';
 import {
   computeIntradayScheduleState,
   evaluateIntradaySetup,
-} from '../src/quant/intradayEngine.ts';
+} from '../src/quant/intradayEngine.js';
 import {
   aggregateCandlesTo3m,
   buildIntradayMultiTimeframe,
@@ -23,19 +23,19 @@ import {
   computeIntradayOrderFlow,
   computeIntradayTechnicalProfile,
   filterCurrentIstSessionCandles,
-} from '../src/quant/intradayIndicators.ts';
+} from '../src/quant/intradayIndicators.js';
 import {
   detectIntradayPatterns,
   evaluateIntradayStrategies,
-} from '../src/quant/intradayStrategies.ts';
+} from '../src/quant/intradayStrategies.js';
 import {
   fetchBtstMarketSentiment,
   getBtstProviderStatuses,
-} from './btstService.ts';
-import { GeminiServiceError, fetchVerifiedNews } from './geminiService.ts';
-import { fetchChartCandles, fetchFullStockBundle } from './marketData.ts';
-import { fetchRssIndianMarketNews } from './newsFeed.ts';
-import { getHorizonScanCandidates, resolveSymbolInput } from './universeRegistry.ts';
+} from './btstService.js';
+import { GeminiServiceError, fetchVerifiedNews } from './geminiService.js';
+import { fetchChartCandles, fetchFullStockBundle } from './marketData.js';
+import { fetchRssIndianMarketNews } from './newsFeed.js';
+import { getHorizonScanCandidates, resolveSymbolInput } from './universeRegistry.js';
 
 let cachedIntradayOverview: { data: IntradayMarketOverviewResponse; expiresAt: number } | null = null;
 

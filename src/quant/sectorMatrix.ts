@@ -1,4 +1,4 @@
-import type { SectorRotationRow } from '../shared/types.ts';
+import type { SectorRotationRow } from '../shared/types.js';
 
 export type SectorSortKey = 'sector' | 'change1D' | 'change1W' | 'change1M' | 'relativeStrengthVsNifty' | 'quadrant';
 export type SortDirection = 'asc' | 'desc';

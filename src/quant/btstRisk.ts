@@ -1,5 +1,5 @@
-import type { BtstGapStressInput, BtstGapStressResult } from '../shared/btstTypes.ts';
-import { round2 } from './indicators.ts';
+import type { BtstGapStressInput, BtstGapStressResult } from '../shared/btstTypes.js';
+import { round2 } from './indicators.js';
 
 /**
  * BTST Overnight Gap Stress Position Sizing Calculator (Spec §15).

@@ -1,5 +1,5 @@
-import { evaluateFundamentals } from '../src/quant/fundamentals.ts';
-import { buildTechnicalSummary, round2 } from '../src/quant/indicators.ts';
+import { evaluateFundamentals } from '../src/quant/fundamentals.js';
+import { buildTechnicalSummary, round2 } from '../src/quant/indicators.js';
 import type {
   Candle,
   ChartCandlesResponse,
@@ -11,15 +11,15 @@ import type {
   QuoteSnapshot,
   SectorRotationRow,
   TechnicalSummary,
-} from '../src/shared/types.ts';
+} from '../src/shared/types.js';
 import {
   MARKET_INDICES,
   SECTOR_INDICES,
   isValidSymbolFormat,
   normalizeIndianSymbol,
-} from '../src/shared/universe.ts';
-import { fetchAngelLiveQuote, getAngelStatus, mergeAngelQuoteIntoBundle } from './angelOne.ts';
-import { getCatalogItem, getUniverseStats, resolveSymbolInput } from './universeRegistry.ts';
+} from '../src/shared/universe.js';
+import { fetchAngelLiveQuote, getAngelStatus, mergeAngelQuoteIntoBundle } from './angelOne.js';
+import { getCatalogItem, getUniverseStats, resolveSymbolInput } from './universeRegistry.js';
 
 interface CacheEntry<T> {
   data: T;

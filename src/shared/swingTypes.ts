@@ -5,7 +5,7 @@ import type {
   MarketDepthSnapshot,
   QuoteSnapshot,
   VerifiedNewsItem,
-} from './types.ts';
+} from './types.js';
 
 export type SwingHoldingCategory = 'SHORT_SWING' | 'MEDIUM_SWING' | 'EXTENDED_SWING';
 

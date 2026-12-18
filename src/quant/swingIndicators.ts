@@ -3,14 +3,14 @@ import type {
   SwingTechnicalProfile,
   SwingTimeframeId,
   SwingTimeframeSnapshot,
-} from '../shared/swingTypes.ts';
-import type { Candle } from '../shared/types.ts';
+} from '../shared/swingTypes.js';
+import type { Candle } from '../shared/types.js';
 import {
   assessCandleCompleteness,
   computeCMF,
   computeMFI,
   computeStochasticRSI,
-} from './btstIndicators.ts';
+} from './btstIndicators.js';
 import {
   applyAdjustedCloseRatio,
   computeADX,
@@ -26,12 +26,12 @@ import {
   computeSMA,
   computeSupertrend,
   round2,
-} from './indicators.ts';
+} from './indicators.js';
 import {
   computeAnchoredVWAP,
   computeCandleVolumeProfile,
   computeROC,
-} from './intradayIndicators.ts';
+} from './intradayIndicators.js';
 
 function lastValid(arr: Array<number | null>): number | null {
   for (let i = arr.length - 1; i >= 0; i--) {

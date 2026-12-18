@@ -6,8 +6,8 @@ import type {
   IntradayTimeframeId,
   IntradayTimeframeSnapshot,
   IntradayVolumeProfile,
-} from '../shared/intradayTypes.ts';
-import type { Candle, MarketDepthSnapshot } from '../shared/types.ts';
+} from '../shared/intradayTypes.js';
+import type { Candle, MarketDepthSnapshot } from '../shared/types.js';
 import {
   assessCandleCompleteness,
   computeCLP,
@@ -16,7 +16,7 @@ import {
   computeMFI,
   computeStandardAndCprPivots,
   computeStochasticRSI,
-} from './btstIndicators.ts';
+} from './btstIndicators.js';
 import {
   computeADX,
   computeATR,
@@ -30,7 +30,7 @@ import {
   computeSMA,
   computeSupertrend,
   round2,
-} from './indicators.ts';
+} from './indicators.js';
 
 function lastValid(arr: Array<number | null>): number | null {
   for (let i = arr.length - 1; i >= 0; i--) {

@@ -1,4 +1,4 @@
-import type { StockUniverseItem } from './types.ts';
+import type { StockUniverseItem } from './types.js';
 
 export const NSE_BSE_UNIVERSE: StockUniverseItem[] = [
   { symbol: 'RELIANCE.NS', ticker: 'RELIANCE', exchange: 'NSE', isin: 'INE002A01018', companyName: 'Reliance Industries Ltd', sector: 'Energy', industry: 'Oil & Gas Refining & Marketing' },

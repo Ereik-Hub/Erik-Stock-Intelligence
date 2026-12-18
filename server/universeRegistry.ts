@@ -1,5 +1,5 @@
-import type { StockUniverseItem } from '../src/shared/types.ts';
-import { NSE_BSE_UNIVERSE, normalizeIndianSymbol } from '../src/shared/universe.ts';
+import type { StockUniverseItem } from '../src/shared/types.js';
+import { NSE_BSE_UNIVERSE, normalizeIndianSymbol } from '../src/shared/universe.js';
 
 const NSE_EQUITY_CSV_URL = 'https://archives.nseindia.com/content/equities/EQUITY_L.csv';
 const BSE_EQUITY_API_URL =

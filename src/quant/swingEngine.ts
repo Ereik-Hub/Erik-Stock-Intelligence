@@ -17,27 +17,27 @@ import {
   type SwingSetupAnalysis,
   type SwingStrategyId,
   type SwingTimeframeId,
-} from '../shared/swingTypes.ts';
+} from '../shared/swingTypes.js';
 import type {
   Candle,
   FundamentalMetrics,
   MarketDepthSnapshot,
   QuoteSnapshot,
   VerifiedNewsItem,
-} from '../shared/types.ts';
-import { formatIstTimestamp, roundToTick } from './btstEngine.ts';
-import { applyAdjustedCloseRatio, computeADX, computeEMA, round2 } from './indicators.ts';
+} from '../shared/types.js';
+import { formatIstTimestamp, roundToTick } from './btstEngine.js';
+import { applyAdjustedCloseRatio, computeADX, computeEMA, round2 } from './indicators.js';
 import {
   aggregateCandlesToMonthly,
   aggregateCandlesToSession4h,
   buildSwingMultiTimeframeAnalysis,
   buildSwingTechnicalProfile,
-} from './swingIndicators.ts';
+} from './swingIndicators.js';
 import {
   detectSwingCandlestickPatterns,
   detectSwingChartPatterns,
   evaluateAllSwingStrategies,
-} from './swingPatternsAndStrategies.ts';
+} from './swingPatternsAndStrategies.js';
 
 const NSE_HOLIDAYS_2026: Record<string, string> = {
   '2026-01-26': 'Republic Day',

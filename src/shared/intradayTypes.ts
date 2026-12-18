@@ -1,5 +1,5 @@
-import type { BtstScheduleState, BtstSectorStrength, BtstProviderStatus } from './btstTypes.ts';
-import type { Candle, Exchange, FiiDiiSummary, MarketDepthSnapshot, VerifiedNewsItem } from './types.ts';
+import type { BtstScheduleState, BtstSectorStrength, BtstProviderStatus } from './btstTypes.js';
+import type { Candle, Exchange, FiiDiiSummary, MarketDepthSnapshot, VerifiedNewsItem } from './types.js';
 
 export type IntradayDirection = 'BUY' | 'SELL' | 'WAIT';
 

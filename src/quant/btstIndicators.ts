@@ -1,5 +1,5 @@
-import type { BtstTechnicalProfile, BtstTimeframeSignal } from '../shared/btstTypes.ts';
-import type { Candle } from '../shared/types.ts';
+import type { BtstTechnicalProfile, BtstTimeframeSignal } from '../shared/btstTypes.js';
+import type { Candle } from '../shared/types.js';
 import {
   computeADX,
   computeATR,
@@ -12,7 +12,7 @@ import {
   computeSMA,
   computeSupertrend,
   round2,
-} from './indicators.ts';
+} from './indicators.js';
 
 /**
  * Closing Location Percentage (CLP):

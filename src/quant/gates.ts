@@ -1,4 +1,4 @@
-import type { Candle, GateStatus, HorizonId, QuoteSnapshot } from '../shared/types.ts';
+import type { Candle, GateStatus, HorizonId, QuoteSnapshot } from '../shared/types.js';
 
 export interface GateCheckConfig {
   minCandles: number;

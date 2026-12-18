@@ -3,10 +3,10 @@ import type {
   BtstCandlestickPatternId,
   BtstChartPatternId,
   BtstChartPatternMatch,
-} from '../shared/btstTypes.ts';
-import type { Candle } from '../shared/types.ts';
-import { computeCLP } from './btstIndicators.ts';
-import { computeBollinger, computeEMA, computeSMA, round2 } from './indicators.ts';
+} from '../shared/btstTypes.js';
+import type { Candle } from '../shared/types.js';
+import { computeCLP } from './btstIndicators.js';
+import { computeBollinger, computeEMA, computeSMA, round2 } from './indicators.js';
 
 function avgVolume(candles: Candle[], endIdx: number, lookback = 20): number {
   const start = Math.max(0, endIdx - lookback);

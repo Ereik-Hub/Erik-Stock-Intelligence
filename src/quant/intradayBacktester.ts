@@ -2,11 +2,11 @@ import type {
   IntradayBacktestRequest,
   IntradayBacktestResult,
   IntradayStrategyId,
-} from '../shared/intradayTypes.ts';
-import type { Candle } from '../shared/types.ts';
-import { computeIndianStatutoryCharges } from './backtester.ts';
-import { roundToTick } from './btstEngine.ts';
-import { computeADX, computeATR, computeEMA, computeRSI, computeSMA, round2 } from './indicators.ts';
+} from '../shared/intradayTypes.js';
+import type { Candle } from '../shared/types.js';
+import { computeIndianStatutoryCharges } from './backtester.js';
+import { roundToTick } from './btstEngine.js';
+import { computeADX, computeATR, computeEMA, computeRSI, computeSMA, round2 } from './indicators.js';
 
 const DISCLAIMER =
   'Hypothetical backtest modeled with conservative intra-bar stop-loss-first execution, Indian intraday statutory taxes, and simulated slippage. Past performance does not guarantee future returns.';

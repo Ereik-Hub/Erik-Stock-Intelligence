@@ -4,7 +4,7 @@ import type {
   BacktestResult,
   BacktestTrade,
   Candle,
-} from '../shared/types.ts';
+} from '../shared/types.js';
 import {
   applyAdjustedCloseRatio,
   computeBollinger,
@@ -13,7 +13,7 @@ import {
   computeRSI,
   computeSupertrend,
   round2,
-} from './indicators.ts';
+} from './indicators.js';
 
 export function computeIndianCosts(
   buyValue: number,

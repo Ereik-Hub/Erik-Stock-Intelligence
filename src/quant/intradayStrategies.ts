@@ -5,10 +5,10 @@ import type {
   IntradayStrategyId,
   IntradayStrategySignal,
   IntradayTechnicalProfile,
-} from '../shared/intradayTypes.ts';
-import type { Candle } from '../shared/types.ts';
-import { computeRSI, computeSMA, round2 } from './indicators.ts';
-import { filterCurrentIstSessionCandles } from './intradayIndicators.ts';
+} from '../shared/intradayTypes.js';
+import type { Candle } from '../shared/types.js';
+import { computeRSI, computeSMA, round2 } from './indicators.js';
+import { filterCurrentIstSessionCandles } from './intradayIndicators.js';
 
 function bodyStats(c: Candle) {
   const range = Math.max(0, c.high - c.low);

@@ -1,4 +1,4 @@
-import type { BtstScheduleState } from '../shared/btstTypes.ts';
+import type { BtstScheduleState } from '../shared/btstTypes.js';
 import type {
   IntradayCategoryScore,
   IntradayDirection,
@@ -16,14 +16,14 @@ import type {
   IntradayTimeframeSnapshot,
   IntradayTrailingMethod,
   IntradayVolumeProfile,
-} from '../shared/intradayTypes.ts';
+} from '../shared/intradayTypes.js';
 import {
   DEFAULT_INTRADAY_SCREENER_CONFIG,
   DEFAULT_INTRADAY_WEIGHTS,
-} from '../shared/intradayTypes.ts';
-import type { Candle, Exchange, MarketDepthSnapshot, VerifiedNewsItem } from '../shared/types.ts';
-import { classifyBtstNewsEvents, computeBtstScheduleState, formatIstTimestamp, roundToTick } from './btstEngine.ts';
-import { round2 } from './indicators.ts';
+} from '../shared/intradayTypes.js';
+import type { Candle, Exchange, MarketDepthSnapshot, VerifiedNewsItem } from '../shared/types.js';
+import { classifyBtstNewsEvents, computeBtstScheduleState, formatIstTimestamp, roundToTick } from './btstEngine.js';
+import { round2 } from './indicators.js';
 
 function parseHhMm(hhmm: string, fallbackMins: number): number {
   const m = hhmm.trim().match(/^(\d{1,2}):(\d{2})$/);

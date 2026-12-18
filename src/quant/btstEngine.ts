@@ -12,22 +12,22 @@ import {
   type BtstSetupAnalysis,
   type BtstTechnicalProfile,
   type BtstTimeframeSignal,
-} from '../shared/btstTypes.ts';
+} from '../shared/btstTypes.js';
 import type {
   Candle,
   MarketDepthSnapshot,
   QuoteSnapshot,
   VerifiedNewsItem,
-} from '../shared/types.ts';
+} from '../shared/types.js';
 import {
   buildBtstTechnicalProfile,
   buildMultiTimeframeAnalysis,
-} from './btstIndicators.ts';
+} from './btstIndicators.js';
 import {
   detectBtstCandlestickPatterns,
   detectBtstChartPatterns,
-} from './btstPatterns.ts';
-import { round2 } from './indicators.ts';
+} from './btstPatterns.js';
+import { round2 } from './indicators.js';
 
 // NSE India major trading holidays (YYYY-MM-DD) for schedule gating
 const NSE_HOLIDAYS: Record<string, string> = {

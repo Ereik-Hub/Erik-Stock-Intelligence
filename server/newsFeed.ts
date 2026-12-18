@@ -1,4 +1,4 @@
-import type { CitationItem, VerifiedNewsItem } from '../src/shared/types.ts';
+import type { CitationItem, VerifiedNewsItem } from '../src/shared/types.js';
 
 const RSS_FEEDS = [
   {

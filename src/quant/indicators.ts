@@ -1,4 +1,4 @@
-import type { Candle, TechnicalSummary } from '../shared/types.ts';
+import type { Candle, TechnicalSummary } from '../shared/types.js';
 
 /**
  * Applies corporate-action adjustment factor (adjClose / close) proportionally

@@ -1,5 +1,5 @@
-import type { FundamentalMetrics } from '../shared/types.ts';
-import { round2 } from './indicators.ts';
+import type { FundamentalMetrics } from '../shared/types.js';
+import { round2 } from './indicators.js';
 
 export interface RawFundamentalInputs {
   symbol: string;

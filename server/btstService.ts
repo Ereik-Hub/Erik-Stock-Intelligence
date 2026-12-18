@@ -8,16 +8,16 @@ import {
   type BtstScoreWeights,
   type BtstScreenerConfig,
   type BtstSetupAnalysis,
-} from '../src/shared/btstTypes.ts';
-import type { Candle, FiiDiiSummary, VerifiedNewsItem } from '../src/shared/types.ts';
-import { SECTOR_INDICES } from '../src/shared/universe.ts';
-import { computeBtstScheduleState, evaluateBtstSetup, formatIstTimestamp } from '../src/quant/btstEngine.ts';
-import { computeEMA } from '../src/quant/indicators.ts';
-import { getAngelStatus } from './angelOne.ts';
-import { fetchFiiDiiActivity, fetchVerifiedNews, GeminiServiceError } from './geminiService.ts';
-import { fetchChartCandles, fetchFullStockBundle, fetchMarketOverview } from './marketData.ts';
-import { fetchRssIndianMarketNews } from './newsFeed.ts';
-import { getHorizonScanCandidates, resolveSymbolInput } from './universeRegistry.ts';
+} from '../src/shared/btstTypes.js';
+import type { Candle, FiiDiiSummary, VerifiedNewsItem } from '../src/shared/types.js';
+import { SECTOR_INDICES } from '../src/shared/universe.js';
+import { computeBtstScheduleState, evaluateBtstSetup, formatIstTimestamp } from '../src/quant/btstEngine.js';
+import { computeEMA } from '../src/quant/indicators.js';
+import { getAngelStatus } from './angelOne.js';
+import { fetchFiiDiiActivity, fetchVerifiedNews, GeminiServiceError } from './geminiService.js';
+import { fetchChartCandles, fetchFullStockBundle, fetchMarketOverview } from './marketData.js';
+import { fetchRssIndianMarketNews } from './newsFeed.js';
+import { getHorizonScanCandidates, resolveSymbolInput } from './universeRegistry.js';
 
 const GLOBAL_CUE_SYMBOLS = [
   { symbol: '^GSPC', name: 'S&P 500' },

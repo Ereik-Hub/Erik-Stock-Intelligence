@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { runBtstHistoricalBacktest } from '../src/quant/btstBacktester.ts';
+import { runBtstHistoricalBacktest } from '../src/quant/btstBacktester.js';
 import {
   computeBtstScheduleState,
   evaluateBtstExitSignals,
   evaluateBtstSetup,
-} from '../src/quant/btstEngine.ts';
+} from '../src/quant/btstEngine.js';
 import {
   assessCandleCompleteness,
   computeCLP,
@@ -13,13 +13,13 @@ import {
   computeMFI,
   computeStandardAndCprPivots,
   computeStochasticRSI,
-} from '../src/quant/btstIndicators.ts';
+} from '../src/quant/btstIndicators.js';
 import {
   detectBtstCandlestickPatterns,
   detectBtstChartPatterns,
-} from '../src/quant/btstPatterns.ts';
-import { calculateBtstGapStressSizing } from '../src/quant/btstRisk.ts';
-import type { Candle, MarketDepthSnapshot, QuoteSnapshot, VerifiedNewsItem } from '../src/shared/types.ts';
+} from '../src/quant/btstPatterns.js';
+import { calculateBtstGapStressSizing } from '../src/quant/btstRisk.js';
+import type { Candle, MarketDepthSnapshot, QuoteSnapshot, VerifiedNewsItem } from '../src/shared/types.js';
 
 function makeDailyTrendCandles(count: number, startPrice = 500, nowMs = Date.UTC(2026, 11, 16, 10, 0, 0)): Candle[] {
   const out: Candle[] = [];

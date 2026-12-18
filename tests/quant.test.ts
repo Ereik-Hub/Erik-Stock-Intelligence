@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { runWalkForwardBacktest } from '../src/quant/backtester.ts';
-import { evaluateFundamentals } from '../src/quant/fundamentals.ts';
-import { evaluateComplianceGate } from '../src/quant/gates.ts';
+import { runWalkForwardBacktest } from '../src/quant/backtester.js';
+import { evaluateFundamentals } from '../src/quant/fundamentals.js';
+import { evaluateComplianceGate } from '../src/quant/gates.js';
 import {
   applyAdjustedCloseRatio,
   buildTechnicalSummary,
@@ -20,10 +20,10 @@ import {
   computeStochastic,
   computeWMA,
   computeWilliamsR,
-} from '../src/quant/indicators.ts';
-import { calculateRiskAndPositionSize } from '../src/quant/risk.ts';
-import { sortAndFilterSectorRows } from '../src/quant/sectorMatrix.ts';
-import { buildHorizonScanRow, filterHorizonScanRows, scoreStockHorizon } from '../src/quant/scoring.ts';
+} from '../src/quant/indicators.js';
+import { calculateRiskAndPositionSize } from '../src/quant/risk.js';
+import { sortAndFilterSectorRows } from '../src/quant/sectorMatrix.js';
+import { buildHorizonScanRow, filterHorizonScanRows, scoreStockHorizon } from '../src/quant/scoring.js';
 import {
   decryptAngelSession,
   encryptAngelSession,
@@ -34,18 +34,18 @@ import {
   mergeAngelQuoteIntoBundle,
   normalizeAngelQuotePayload,
   parseAngelScripMaster,
-} from '../server/angelOne.ts';
-import { isAllowedAdminOrigin } from '../server/adminService.ts';
-import { parseJsonResponse } from '../src/lib/apiClient.ts';
-import { classifyHeadlineSentiment, parseRssXmlToItems } from '../server/newsFeed.ts';
+} from '../server/angelOne.js';
+import { isAllowedAdminOrigin } from '../server/adminService.js';
+import { parseJsonResponse } from '../src/lib/apiClient.js';
+import { classifyHeadlineSentiment, parseRssXmlToItems } from '../server/newsFeed.js';
 import {
   getHorizonScanCandidates,
   parseBseEquityList,
   parseNseEquityCsv,
   rankUniverseSearch,
-} from '../server/universeRegistry.ts';
-import type { Candle, HorizonId, QuoteSnapshot, SectorRotationRow } from '../src/shared/types.ts';
-import { normalizeIndianSymbol } from '../src/shared/universe.ts';
+} from '../server/universeRegistry.js';
+import type { Candle, HorizonId, QuoteSnapshot, SectorRotationRow } from '../src/shared/types.js';
+import { normalizeIndianSymbol } from '../src/shared/universe.js';
 
 function makeSyntheticCandles(count: number, startPrice = 1000, nowMs = Date.now()): Candle[] {
   const out: Candle[] = [];

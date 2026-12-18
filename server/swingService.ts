@@ -1,12 +1,12 @@
 import { GoogleGenAI } from '@google/genai';
-import { formatIstTimestamp } from '../src/quant/btstEngine.ts';
-import { computeEMA, round2 } from '../src/quant/indicators.ts';
+import { formatIstTimestamp } from '../src/quant/btstEngine.js';
+import { computeEMA, round2 } from '../src/quant/indicators.js';
 import {
   classifySwingMarketRegime,
   computeSwingScheduleState,
   evaluateSwingSetup,
-} from '../src/quant/swingEngine.ts';
-import { aggregateCandlesToMonthly } from '../src/quant/swingIndicators.ts';
+} from '../src/quant/swingEngine.js';
+import { aggregateCandlesToMonthly } from '../src/quant/swingIndicators.js';
 import {
   DEFAULT_SWING_SCREENER_CONFIG,
   DEFAULT_SWING_WEIGHTS,
@@ -18,14 +18,14 @@ import {
   type SwingScreenerConfig,
   type SwingSectorRotationExtended,
   type SwingSetupAnalysis,
-} from '../src/shared/swingTypes.ts';
-import type { Candle, ChartRange, VerifiedNewsItem } from '../src/shared/types.ts';
-import { SECTOR_INDICES } from '../src/shared/universe.ts';
-import { fetchBtstMarketSentiment, getBtstProviderStatuses } from './btstService.ts';
-import { GeminiServiceError } from './geminiService.ts';
-import { fetchChartCandles, fetchFullStockBundle } from './marketData.ts';
-import { fetchRssIndianMarketNews } from './newsFeed.ts';
-import { getHorizonScanCandidates, resolveSymbolInput } from './universeRegistry.ts';
+} from '../src/shared/swingTypes.js';
+import type { Candle, ChartRange, VerifiedNewsItem } from '../src/shared/types.js';
+import { SECTOR_INDICES } from '../src/shared/universe.js';
+import { fetchBtstMarketSentiment, getBtstProviderStatuses } from './btstService.js';
+import { GeminiServiceError } from './geminiService.js';
+import { fetchChartCandles, fetchFullStockBundle } from './marketData.js';
+import { fetchRssIndianMarketNews } from './newsFeed.js';
+import { getHorizonScanCandidates, resolveSymbolInput } from './universeRegistry.js';
 
 let cachedSwingContext: { data: SwingMarketContextResponse; expiresAt: number } | null = null;
 let cachedSectorRot60d: { data: SwingSectorRotationExtended[]; expiresAt: number } | null = null;

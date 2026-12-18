@@ -7,8 +7,8 @@ import type {
   QuoteSnapshot,
   TechnicalSummary,
   VerifiedNewsItem,
-} from '../src/shared/types.ts';
-import { fetchOfficialNseFiiDii, fetchRssIndianMarketNews } from './newsFeed.ts';
+} from '../src/shared/types.js';
+import { fetchOfficialNseFiiDii, fetchRssIndianMarketNews } from './newsFeed.js';
 
 export class GeminiServiceError extends Error {
   status: number;

@@ -2,19 +2,19 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { round2 } from '../src/quant/indicators.ts';
+import { round2 } from '../src/quant/indicators.js';
 import type {
   AngelOneStatusSummary,
   Candle,
   MarketDepthLevel,
   MarketDepthSnapshot,
   QuoteSnapshot,
-} from '../src/shared/types.ts';
+} from '../src/shared/types.js';
 import {
   getAdminFirestore,
   hasExplicitFirestoreAdminCredentials,
   resolveFirebaseProjectId,
-} from './authMiddleware.ts';
+} from './authMiddleware.js';
 
 const ANGEL_API_BASE = 'https://apiconnect.angelone.in';
 const ANGEL_SCRIP_MASTER_URL =

@@ -3,10 +3,10 @@ import type {
   IntradayExitPositionInput,
   IntradayRiskInput,
   IntradayRiskResult,
-} from '../shared/intradayTypes.ts';
-import { computeIndianStatutoryCharges } from './backtester.ts';
-import { round2 } from './indicators.ts';
-import { computeTrailingStopLevel } from './intradayEngine.ts';
+} from '../shared/intradayTypes.js';
+import { computeIndianStatutoryCharges } from './backtester.js';
+import { round2 } from './indicators.js';
+import { computeTrailingStopLevel } from './intradayEngine.js';
 
 /**
  * Interactive Intraday Capital Management & Position Sizing (§20).
